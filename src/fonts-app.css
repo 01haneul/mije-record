@@ -1,0 +1,8 @@
+/* 앱 빌드 전용: 글꼴 파일을 앱 안에 넣는다 (WOFF2만, 모두 SIL OFL 1.1) */
+@font-face { font-family: Pretendard; font-weight: 400; font-display: swap; src: url('../node_modules/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2') format('woff2'); }
+@font-face { font-family: Pretendard; font-weight: 600; font-display: swap; src: url('../node_modules/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: Pretendard; font-weight: 700; font-display: swap; src: url('../node_modules/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Gowun Batang'; font-weight: 400; font-display: swap; src: url('../node_modules/@fontsource/gowun-batang/files/gowun-batang-korean-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Gowun Batang'; font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; src: url('../node_modules/@fontsource/gowun-batang/files/gowun-batang-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Gowun Batang'; font-weight: 700; font-display: swap; src: url('../node_modules/@fontsource/gowun-batang/files/gowun-batang-korean-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nanum Pen Script'; font-weight: 400; font-display: swap; src: url('../node_modules/@fontsource/nanum-pen-script/files/nanum-pen-script-korean-400-normal.woff2') format('woff2'); }

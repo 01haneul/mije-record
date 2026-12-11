@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-single
+.DS_Store
+dist-app
+*.keystore
+*.jks
+content/
+test-results/
+playwright-report/

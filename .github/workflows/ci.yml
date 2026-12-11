@@ -1,0 +1,61 @@
+# push·PR마다: 단위 테스트 → 세 가지 빌드(웹·단일 파일·앱) → 끝까지 플레이 테스트
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 단위 테스트 (정답 판정, 저장 코드 방어, 이야기 진행기)
+        run: npm test
+      - name: 빌드 (웹 / 단일 파일 / 안드로이드용)
+        run: |
+          npm run build
+          npm run build:single
+          npm run build:app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mije-record-single-html
+          path: dist-single/index.html
+
+  playthrough:
+    # 정답은 저장소에 없으므로, 저장소 설정의 Secret(MIJE_ANSWERS)이 있을 때만 돈다
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    env:
+      MIJE_ANSWERS: ${{ secrets.MIJE_ANSWERS }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.MIJE_ANSWERS != ''
+      - uses: actions/setup-node@v4
+        if: env.MIJE_ANSWERS != ''
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.MIJE_ANSWERS != ''
+        run: npm ci
+      - if: env.MIJE_ANSWERS != ''
+        run: npx playwright install --with-deps chromium
+      - name: 프롤로그부터 체험판 끝까지 플레이
+        if: env.MIJE_ANSWERS != ''
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+      - name: Secret이 없어 건너뜀
+        if: env.MIJE_ANSWERS == ''
+        run: echo "MIJE_ANSWERS Secret이 없어 끝까지 플레이 테스트를 건너뜁니다."

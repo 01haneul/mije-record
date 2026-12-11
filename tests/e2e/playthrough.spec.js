@@ -1,0 +1,201 @@
+// 프롤로그부터 체험판 끝까지 실제로 눌러 가며 플레이한다.
+// 정답이 없는 환경(포크 등)에서는 건너뛴다.
+import { test, expect } from '@playwright/test';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { loadAnswers } from './answers.js';
+
+const ANS = loadAnswers();
+const URL = process.env.E2E_URL || `${pathToFileURL(resolve('dist-single/index.html')).href}?fast`;
+// SHOTS=1 이면 README용 스크린샷을 docs/screenshots/에 남긴다
+const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `docs/screenshots/${name}.png` }); };
+const ids = (s) => s.split(',').map((x) => x.trim());
+
+test.skip(!ANS, '정답 파일(content/answers.json 또는 MIJE_ANSWERS)이 없어 건너뜀');
+
+test('프롤로그 → 1장 → 2장 → 체험판 끝, 다시 열면 이어하기', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  const st = (path) => page.evaluate((p) => p.split('.').reduce((o, k) => o?.[k], window.__mije.state), path);
+  const home = async () => { await page.locator('.home-indicator').click(); await page.waitForTimeout(150); };
+  const save = async (cardId) => { await page.locator(`[data-card-id="${cardId}"]`).first().click({ button: 'right' }); await page.waitForTimeout(150); };
+  // 지금 화면에 있는 줄만 카드로 저장 (정답 카드가 어느 앱에 있는지 테스트가 몰라도 되게)
+  async function saveIfHere(cards) {
+    for (const c of cards) if (!(await st(`cards.${c}`)) && await page.locator(`[data-card-id="${c}"]`).count()) await save(c);
+  }
+  // 독백·선택지를 끝까지 넘긴다. choices는 차례로 고를 보기 번호
+  async function drain(choices = [], idleMs = 2500) {
+    const queue = [...choices];
+    let quiet = 0;
+    for (let i = 0; i < 300 && quiet < idleMs; i++) {
+      await page.waitForTimeout(150);
+      if (await page.locator('.overlay.on .chapter-end, .overlay.on .demo-end').count()) return;
+      const choice = page.locator('.overlay.on .choice-btn');
+      if (await choice.count()) { await choice.nth(queue.length ? queue.shift() : 0).click(); quiet = 0; continue; }
+      const next = page.locator('.overlay.on .narr-btn');
+      if (await next.count()) { await next.click(); quiet = 0; continue; }
+      quiet += 150;
+    }
+  }
+  // 정리 노트를 열어 열린 물음에 정답을 적는다
+  async function solveOpenQuestions() {
+    await home();
+    await page.locator('.icon', { hasText: '메모' }).click();
+    await page.locator('.row-item', { hasText: '정리 노트' }).click();
+    await drain([], 600);
+    await shot(page, `06-note-${await st('chapter')}`);
+    for (let i = 0; i < 4; i++) {
+      const sec = page.locator('.note-q:not(.sub)').first();
+      if (!(await sec.count())) break;
+      const qid = await sec.getAttribute('data-qid');
+      await sec.locator('.nb-main').click();
+      const a = ANS[qid];
+      if (qid === 'q22') await page.fill('.num-in', a);
+      else for (const n of ids(a)) await page.locator('.modal-layer.on .q-opt').nth(Number(n)).click();
+      await page.locator('.modal-layer.on').getByRole('button', { name: '답하기' }).click();
+      await drain([], 800);
+      expect(await st(`questions.${qid}.state`)).toBe('solved');
+    }
+  }
+  async function submit(sid) {
+    await home();
+    await page.locator('.icon', { hasText: '추리 보드' }).click();
+    await page.getByText(`${sid === 's1' ? 1 : 2}장 결론 제출하기`).click();
+    await page.locator('.modal-layer.on .q-opt').nth(Number(ANS[sid].concl)).click();
+    for (const c of ids(ANS[sid].cards)) await page.locator(`.sub-card[data-card-id="${c}"]`).click();
+    await page.locator('.modal-layer.on .primary', { hasText: '제출' }).click();
+    await page.waitForTimeout(400);
+    expect(await st(`submissions.${sid}.passed`)).toBe(true);
+  }
+
+  // ── 프롤로그 ──
+  await page.goto(URL);
+  await shot(page, '01-title');
+  await page.getByText('시작').click();
+  await drain();
+  await shot(page, '02-lock');
+  await page.locator('.lock-open').click();
+  for (const k of '1111') await page.locator(`.key[aria-label="${k}"]`).click();
+  await expect(page.locator('.pin-msg')).toContainText('틀렸');
+  for (const k of ANS.pin.padStart(4, '0')) await page.locator(`.key[aria-label="${k}"]`).click();
+  await expect.poll(() => st('flags.unlocked')).toBe(true);
+  await page.locator('header .back').first().click();
+  await page.waitForTimeout(1500);
+  await home();
+  await page.locator('.icon', { hasText: '문자' }).click();
+  await page.locator('.row-item', { hasText: '누나' }).click();
+  await drain();
+  expect(await st('apps.board')).toBe(true);
+  await save('P-019');
+  await home();
+  await page.locator('.icon', { hasText: '메모' }).click();
+  await page.locator('.row-item', { hasText: '이걸 보고' }).click();
+  await save('P-011');
+  await drain();
+  // 첫 연결: 보드가 이을 두 카드를 알려 준다
+  await home();
+  await page.locator('.icon', { hasText: '추리 보드' }).click();
+  await expect(page.locator('.board-guide')).toBeVisible();
+  await expect(page.locator('.card.hint')).toHaveCount(2);
+  await page.locator('.card.hint').nth(0).click();
+  await page.locator('.card.hint').nth(1).click();
+  await shot(page, '04-board');
+  await page.locator('.link-bar button').click();
+  await drain([0, 0, 1]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+
+  // ── 1장 ──
+  await page.getByText('1장으로').click();
+  await drain([1]);
+  await page.locator('.icon', { hasText: '메신저' }).click();
+  await shot(page, '03-messenger');
+  for (const chat of ['채널팀', '제보자 K', '이준호', '정민석']) {
+    await page.locator('.row-item', { hasText: chat }).click();
+    await page.evaluate(() => { const t = document.querySelector('.thread'); t.scrollTop = t.scrollHeight; t.dispatchEvent(new Event('scroll')); });
+    await page.waitForTimeout(300);
+    await saveIfHere(ids(ANS.s1.cards));
+    await page.locator('header .back').first().click();
+  }
+  await home();
+  await page.locator('.icon', { hasText: '메모' }).click();
+  await page.locator('.row-item', { hasText: '같은 사람?' }).click();
+  await saveIfHere(ids(ANS.s1.cards));
+  await drain();
+  expect(Object.keys(await st('questions')).sort()).toEqual(['q11', 'q12', 'q13']);
+
+  // 폰 속 단서: 물음을 품고 단톡을 다시 보면 밑줄 친 줄이 있고, 누르면 생각이 떠오른다
+  await home();
+  await page.locator('.icon', { hasText: '메신저' }).click();
+  await page.locator('.row-item', { hasText: '채널팀' }).click();
+  const clue = page.locator('.savable.clue').first();
+  await expect(clue).toBeVisible();
+  await clue.click();
+  await expect(page.locator('.think-pop.on')).toBeVisible();
+  await page.waitForTimeout(400);
+  await shot(page, '05-thought');
+  expect((await st('thoughts.q11'))?.length).toBe(1);
+
+  await solveOpenQuestions();
+  await submit('s1');
+  await drain([1]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+
+  // ── 2장 (1장 결론으로만 열리는 암호문) ──
+  await page.locator('.chapter-end .primary').click();
+  await drain();
+  for (let i = 0; i < 40; i++) {
+    await page.evaluate(() => document.querySelector('.doc')?.scrollBy(0, 260));
+    await page.waitForTimeout(120);
+  }
+  await drain([], 1200);
+  const read = await st('docRead');
+  expect(Object.values(read).filter(Boolean).length).toBe(6);
+  await solveOpenQuestions();
+
+  await home();
+  await page.locator('.icon', { hasText: '파일' }).click();
+  await page.locator('.file-item', { hasText: '2004' }).click();
+  await page.locator('.file-row').first().click();
+  await page.waitForTimeout(300);
+  await shot(page, '08-case-doc');
+  await save('C24');
+  await drain([], 1000);
+
+  // 사진 14번을 끝까지 확대하면 자국이 보인다
+  await home();
+  await page.locator('.icon', { hasText: '사진' }).click();
+  await page.locator('.album', { hasText: '2004_산장' }).click();
+  await page.locator('.ph-cell[aria-label="14 배기관 끝"]').click();
+  const box = await page.locator('.pv-stage').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.53, box.y + box.height * 0.5);
+  await page.waitForTimeout(300);
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect.poll(() => st('flags.mark14')).toBe(true);
+  await page.waitForTimeout(500);
+  await shot(page, '07-photo-zoom');
+  await drain([], 800);
+  await page.locator('.pv-bar').getByText('카드로 저장').click();
+  await page.locator('.viewer-x').click();
+  await drain([], 1000);
+  await page.locator('.ph-cell[aria-label="17 별채 내부"]').click();
+  await drain([0, 0], 2500);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([], 1500);
+
+  await submit('s2');
+  await drain([0]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+  await page.locator('.chapter-end .primary').click();
+  await expect(page.locator('.demo-end')).toBeVisible();
+  await shot(page, '09-demo-end');
+
+  // 다시 열면 이어하기로 체험판 끝 화면
+  await page.reload();
+  await page.getByText('이어하기').click();
+  await expect(page.locator('.demo-end')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
