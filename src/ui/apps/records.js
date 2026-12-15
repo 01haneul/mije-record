@@ -1,7 +1,7 @@
 // 파일(2004 수사기록 사본)과 사진첩
 import { h, art } from '../h.js';
 import { FILES } from '../../data/story.js';
-import { ch2Content } from '../../data/registry.js';
+import { ch2Content, ch3Content } from '../../data/registry.js';
 import { photoSrc } from '../photos2004.js';
 import { icon } from '../art.js';
 import { savable, head, largeHead } from './common.js';
@@ -9,6 +9,9 @@ import { savable, head, largeHead } from './common.js';
 // ── 파일 ──
 export function files(ui, state, arg) {
   if (arg === 'doc') return caseDoc(ui, state);
+  const open2011 = state.flags.ch3Files && ch3Content();
+  if (arg && arg.startsWith('art:') && open2011) return article(ui, state, arg.slice(4));
+  if (arg === 'f2011' && open2011) return folder2011(ui, state);
   const open2004 = state.flags.ch2Files && ch2Content();
   if (arg === 'f2004' && open2004) {
     const c = ch2Content();
@@ -22,16 +25,54 @@ export function files(ui, state, arg) {
   }
   const grid = h('div', { class: 'file-grid' });
   FILES.same.items.forEach((f) => {
-    const unlocked = f.id === '2004' && open2004;
-    grid.append(h('button', { class: 'file-item', onclick: () => (unlocked ? ui.push('files', 'f2004') : ui.toast(f.locked)) },
+    const unlocked = (f.id === '2004' && open2004) || (f.id === '2011' && open2011);
+    const count = f.id === '2004' ? '2개 항목' : `${state.flags.ch3Scrap ? 5 : 4}개 항목`;
+    grid.append(h('button', { class: 'file-item', onclick: () => (unlocked ? ui.push('files', `f${f.id}`) : ui.toast(f.locked)) },
       h('span', { class: 'folder' }, art(icon.folder), unlocked ? null : h('span', { class: 'mini-lock' }, art(icon.lock))),
-      h('b', { text: f.name }), h('small', { text: unlocked ? '2개 항목' : '잠김' })));
+      h('b', { text: f.name }), h('small', { text: unlocked ? count : '잠김' })));
   });
   return h('div', { class: 'app files-app' },
     largeHead(ui, '파일'),
     h('div', { class: 'list scroll' },
       h('div', { class: 'path' }, h('span', { text: '내 휴대폰' }), h('i', { text: '›' }), h('b', { text: FILES.same.name })),
       grid));
+}
+
+// 2011_숫자엽서 폴더: 기사 스크랩 2건, 엽서 앞·뒤, (엽서를 풀면) 1998 스크랩
+function folder2011(ui, state) {
+  const c = ch3Content();
+  const A = c.articles;
+  const row = (title, sub, onclick, read, locked) => h('button', { class: `row-item file-row ${locked ? 'locked' : ''}`, onclick },
+    art(locked ? icon.lock : icon.pdf, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: title }), h('p', { text: sub })), read ? h('small', { class: 'read-mark', text: '읽음' }) : null);
+  const img = (key, title, sub) => h('button', { class: 'row-item file-row', onclick: () => ui.imageViewer(key) },
+    h('span', { class: 'fr-thumb' }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(c.images[key].svg)}`, alt: '' })),
+    h('div', { class: 'ri-main' }, h('b', { text: title }), h('p', { text: sub })), state.flags[`img_${key}`] ? h('small', { class: 'read-mark', text: '봄' }) : null);
+  return h('div', { class: 'app files-app' },
+    head(ui, '2011_숫자엽서', '같은 사람'),
+    h('div', { class: 'list scroll' },
+      row(`기사_${A.a2011a.date}.pdf`, A.a2011a.title, () => ui.push('files', 'art:a2011a'), state.flags.art_a2011a),
+      row(`기사_${A.a2011b.date}.pdf`, A.a2011b.title, () => ui.push('files', 'art:a2011b'), state.flags.art_a2011b),
+      img('front', '엽서_앞면.jpg', '박모 씨 지갑에서 나온 엽서'),
+      img('back', '엽서_뒷면.jpg', '주소면'),
+      state.flags.ch3Scrap
+        ? row(`1998 스크랩_${A.a1998.date}.pdf`, A.a1998.title, () => ui.push('files', 'art:a1998'), state.flags.art_a1998)
+        : row('1998 스크랩', '잠김 · 진우의 노트: "엽서를 풀면 열어 볼 것"', () => ui.toast('아직 열 수 없다. 엽서의 숫자가 먼저다.'), false, true)));
+}
+
+// 신문 기사 스크랩: 오려 붙인 신문 지면처럼. 문단마다 길게 눌러 카드로 저장
+function article(ui, state, id) {
+  const a = ch3Content().articles[id];
+  if (!a) return files(ui, state, 'f2011');
+  if (!state.flags[`art_${id}`]) queueMicrotask(() => { state.flags[`art_${id}`] = true; ui.change({ type: 'article', id }); });
+  const label = `${a.paper} ${a.date}`;
+  return h('div', { class: 'app doc-app' },
+    head(ui, `기사_${a.date}.pdf`, `${a.paper} 스크랩`),
+    h('div', { class: 'doc scroll' },
+      h('article', { class: 'paper news' },
+        h('div', { class: 'news-mast' }, h('b', { text: a.paper }), h('small', { text: `${a.date} · 사회` })),
+        h('h1', { class: 'news-title', text: a.title }),
+        ...a.paras.map((p) => h('p', savable(p.id, label, p.text, { class: 'doc-p news-p' }), p.text)),
+        h('p', { class: 'paper-end', text: '— 스크랩 끝 —' }))));
 }
 
 // 2004 수사기록 사본: 종이 문서처럼. 읽은 부분은 추리에 쓰이고, 줄마다 길게 눌러 카드로 저장
@@ -106,7 +147,12 @@ export function photos(ui, state, arg) {
     albums.append(h('button', { class: 'album', onclick: () => ui.push('photos', '2004') },
       h('span', { class: 'album-cover' }, h('img', { src: photoSrc(3), alt: '' })), h('b', { text: '2004_산장' }), h('small', { text: '20' })));
   }
-  ['2011_숫자엽서', '2018_구지환', '취재 기록'].forEach((n) => albums.append(h('button', { class: 'album locked', onclick: () => ui.toast('아직 열 수 없는 앨범이다.') },
+  const c3 = state.flags.ch3Files && ch3Content();
+  if (c3) {
+    albums.append(h('button', { class: 'album', onclick: () => ui.imageViewer('front') },
+      h('span', { class: 'album-cover' }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(c3.images.front.svg)}`, alt: '' })), h('b', { text: '2011_숫자엽서' }), h('small', { text: '2' })));
+  }
+  [...(c3 ? [] : ['2011_숫자엽서']), '2018_구지환', '취재 기록'].forEach((n) => albums.append(h('button', { class: 'album locked', onclick: () => ui.toast('아직 열 수 없는 앨범이다.') },
     h('span', { class: 'album-cover empty' }, h('span', { class: 'mini-lock' }, art(icon.lock))), h('b', { text: n }), h('small', { text: '잠김' }))));
   return h('div', { class: 'app photos-app' }, largeHead(ui, '앨범'), h('div', { class: 'list scroll' }, albums));
 }

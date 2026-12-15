@@ -1,7 +1,7 @@
 /* global __APP__ */
 // 장 단위 화면: 장 끝, 장 시작 타이틀, 체험판 끝, 만든 사람
 import { h, clear } from './h.js';
-import { CHAPTER_QUESTIONS } from '../data/registry.js';
+import { CHAPTER_QUESTIONS, LAST_CHAPTER } from '../data/registry.js';
 import { sfx } from './sound.js';
 
 export function installChapterScreens(k) {
@@ -18,7 +18,7 @@ export function installChapterScreens(k) {
     if (info.chapter) state.grades[info.chapter] = grade;
     const codeBtn = h('button', { class: 'ghost', text: '진행 코드 복사' });
     codeBtn.onclick = () => ui.copyCode();
-    const last = info.chapter >= 2;
+    const last = info.chapter >= LAST_CHAPTER;
     const next = h('button', { class: 'primary', text: last ? '계속' : `${info.chapter + 1}장으로` });
     const box = h('div', { class: 'chapter-end' },
       h('div', { class: 'case-file' },
@@ -85,8 +85,8 @@ export function installChapterScreens(k) {
         h('small', { text: `NEXT · ${t.chapter}` }),
         ...t.lines.map((l) => h('p', { text: l }))),
       h('div', { class: 'de-grades' },
-        ...[1, 2].map((n) => h('p', {}, h('small', { text: `${n}장` }), h('b', { text: (state.grades && state.grades[n]) || '-' })))),
-      h('p', { class: 'de-note', text: '진행 코드를 보관해 두면 정식 버전에서 3장부터 이어 할 수 있어요.' }),
+        ...Array.from({ length: LAST_CHAPTER }, (_, i) => i + 1).map((n) => h('p', {}, h('small', { text: `${n}장` }), h('b', { text: (state.grades && state.grades[n]) || '-' })))),
+      h('p', { class: 'de-note', text: `진행 코드를 보관해 두면 다음 업데이트에서 ${LAST_CHAPTER + 1}장부터 이어 할 수 있어요.` }),
       h('div', { class: 'q-actions col' },
         h('button', { class: 'primary', text: '진행 코드 복사', onclick: () => ui.copyCode() }),
         h('button', { class: 'ghost', text: '만든 사람', onclick: () => ui.credits() }),

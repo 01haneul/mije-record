@@ -780,3 +780,37 @@ html.native-app .wall-img { transform: scale(1.06); }
 .nq-thought.none::before { content: ''; }
 .nb-acts .nb-main { background: #1d2a44; color: #fbf8ef; border: 0; border-radius: 18px; padding: 8px 16px; font-size: 13px; font-weight: 600; }
 .nb-line.small { font-size: 12px; }
+
+/* ── 3장: 폰 화면 끄기 ── */
+.screen-off { position: absolute; inset: 0; z-index: 40; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.screen-off.on { opacity: 1; pointer-events: auto; }
+
+/* 기사 스크랩 */
+.paper.news { background: #f4efe2; }
+.news-mast { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px double #3b352b; padding-bottom: 6px; margin-bottom: 14px; }
+.news-mast b { font-family: var(--serif); font-size: 20px; letter-spacing: .2em; }
+.news-mast small { color: #6f6656; font-size: 12px; }
+.news-title { font-family: var(--serif); font-size: 21px; line-height: 1.4; margin: 0 0 14px; word-break: keep-all; }
+.news-p { text-indent: .6em; }
+.read-mark { color: #2f6b4a; font-size: 11px; font-weight: 700; }
+.file-row.locked { opacity: .6; }
+
+/* 지도 */
+.map-app .list { padding: 0 14px 20px; }
+.map-search { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 2px 10px #0001; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.map-fields { display: flex; gap: 8px; }
+.map-in { flex: 1; min-width: 0; border: 1px solid #d9dde2; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; background: #f8f9fb; }
+.map-in:focus { outline: 2px solid #3c82d8; background: #fff; }
+.map-view { border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px #0002; line-height: 0; }
+.map-view svg { width: 100%; height: auto; display: block; }
+.map-view.solved svg { animation: mapZoom 2.6s cubic-bezier(.2,.8,.2,1) both; transform-origin: 54% 39%; }
+@keyframes mapZoom { from { transform: scale(1); } to { transform: scale(1.35); } }
+.map-result { margin-top: 12px; padding: 12px 14px; background: #fff; border-radius: 14px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 10px #0001; }
+.map-result:empty { display: none; }
+.map-result b { font-size: 17px; color: #1b1f24; }
+.map-result small { color: #7b8490; font-size: 12px; }
+.map-result p { margin: 0; font-size: 14px; line-height: 1.55; color: #333; word-break: keep-all; }
+.map-hint { color: #b0611f !important; font-size: 13px !important; }
+.map-foot { font-size: 11px; color: #9aa1aa; text-align: center; margin-top: 12px; }
+.ico-map { background: linear-gradient(#f7f9f4, #e4ebdc); }
+.ico-map .art-wrap { width: 40px; height: 40px; }

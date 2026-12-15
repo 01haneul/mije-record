@@ -1,6 +1,6 @@
 // 프롤로그 + 1장 진행 규칙. 시나리오 시트의 트리거 칸을 코드로 옮긴 것.
 import { FLOOD_SMS } from './story.js';
-import { T, ch2Content } from './registry.js';
+import { T, ch2Content, ch3Content } from './registry.js';
 
 const has = (s, id) => !!s.cards[id];
 const solved = (s, q) => s.questions[q]?.state === 'solved';
@@ -400,3 +400,188 @@ export function registerChapter2(d) {
   });
 }
 
+
+// ─────────────── 3장 · 숫자 엽서 ───────────────
+// 2장 결론으로만 열리는 암호문(ch3) 안의 대사를 쓴다.
+export function registerChapter3(d) {
+  const on3 = (s) => s.chapter === 3 && !!ch3Content();
+
+  d.register({
+    id: 'c3_start',
+    when: (s) => on3(s),
+    async run(c) {
+      c.clock('11/18 19:05');
+      await c.chapterTitle({ kicker: 'CHAPTER 3', title: '숫자 엽서', sub: '2011년 가을, 저수지. 지갑 속 엽서 한 장.' });
+      c.sms('unknown', T('3-001'), '11/18 19:05', '3-001');
+      await c.wait(1400);
+      await c.narrate(T('3-002'));
+      const o = ch3Content().texts['3-003o'];
+      const pick = await c.choice(T('3-003'), o, { thread: 'unknown' });
+      if (pick === 0) {
+        c.reply('unknown', o[0], '11/18 19:06');
+        c.stat('dong');
+        await c.wait(1300);
+        c.sms('unknown', T('3-004'), '11/18 19:07', '3-004');
+      } else if (pick === 1) {
+        c.reply('unknown', o[1], '11/18 19:06');
+        c.stat('kyung');
+        await c.wait(1300);
+        c.sms('unknown', T('3-005'), '11/18 19:07', '3-005');
+      } else {
+        c.stat('kyung');
+        c.ui.screenOff(c.ui.fast ? 0.1 : 10);
+        await c.wait(c.ui.fast ? 200 : 10500);
+        c.clock('11/18 19:20');
+        await c.narrate(T('3-006'), { scene: 'night' });
+      }
+      await c.wait(900);
+      c.flag('ch3Files');
+      await c.narrate(T('3-007'));
+      c.open('files', 'f2011');
+    },
+  });
+
+  // 엽서와 기사를 보고 나면 첫 물음
+  d.register({ id: 'c3_q31', quiet: true, when: (s) => on3(s) && s.flags.img_front && (s.flags.art_a2011a || s.flags.art_a2011b), run: async (c) => c.openQuestion('q31') });
+
+  // 위도와 경도라는 걸 알면 지도 앱이 열린다
+  d.register({
+    id: 'c3_map',
+    when: (s) => on3(s) && solved(s, 'q31'),
+    async run(c) {
+      c.unlock('map');
+      await c.narrate(T('3-012ok'));
+    },
+  });
+
+  // 좌표가 서하계곡을 가리킨 순간
+  d.register({
+    id: 'c3_pin',
+    when: (s) => on3(s) && s.flags.map3,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 2200);
+      await c.narrate([T('3-015'), T('3-016'), T('3-017')]);
+      c.flag('ch3Scrap');
+      await c.narrate(T('3-017f'));
+      c.clock('11/18 20:31');
+      c.sms('unknown', T('3-018'), '11/18 20:31', '3-018');
+    },
+  });
+
+  // 1998년 기사를 읽으면 나이가 맞아떨어진다
+  d.register({
+    id: 'c3_ages',
+    when: (s) => on3(s) && s.flags.art_a1998,
+    async run(c) {
+      await c.wait(1200);
+      await c.narrate([T('3-020'), T('3-021')]);
+    },
+  });
+  d.register({ id: 'c3_q32', quiet: true, when: (s) => on3(s) && s.fired.c3_ages, run: async (c) => c.openQuestion('q32') });
+
+  // 두 어른이 이어지면 박선희의 대화방이 열린다
+  d.register({
+    id: 'c3_sunhee',
+    when: (s) => on3(s) && solved(s, 'q32'),
+    async run(c) {
+      c.flag('sunheeOpen');
+      c.state.chatsRead.sunhee = false;
+      await c.narrate(T('3-023'));
+    },
+  });
+
+  // 통장 사진까지 보고 나면, 진우의 죽음을 알린다
+  d.register({
+    id: 'c3_tell',
+    when: (s) => on3(s) && s.flags.sunheeOpen && s.chatsRead.sunhee && s.flags.img_bank,
+    async run(c) {
+      c.clock('11/18 21:30');
+      await c.narrate(T('3-030a'));
+      await c.choice(T('3-030aq'), ch3Content().texts['3-030ao']);
+      c.chat('sunhee', { id: '3-030b', time: '11/18 21:35', from: '서진우', text: T('3-030b') });
+      await c.wait(c.ui.fast ? 100 : 3500);
+      c.chat('sunhee', { id: '3-030c', time: '11/18 21:52', from: '박선희', text: T('3-030c') });
+      await c.wait(c.ui.fast ? 100 : 2200);
+      c.chat('sunhee', { id: '3-030d', time: '11/18 21:55', from: '박선희', text: T('3-030d') });
+      c.flag('c3Told');
+    },
+  });
+  d.register({ id: 'c3_q33', quiet: true, when: (s) => on3(s) && s.flags.c3Told, run: async (c) => c.openQuestion('q33') });
+
+  // 송금과 죽음이 나란히 놓이면, 민석이 먼저 연락해 온다
+  d.register({
+    id: 'c3_minseok',
+    when: (s) => on3(s) && solved(s, 'q33'),
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 1800);
+      c.clock('11/18 22:15');
+      c.chat('minseok', { id: '3-032', time: '11/18 22:15', from: '정민석', text: T('3-032') });
+      await c.wait(1300);
+      c.chat('minseok', { id: '3-033', time: '11/18 22:15', from: '정민석', text: T('3-033') });
+      await c.wait(900);
+      c.open('messenger', 'minseok');
+      const o = ch3Content().texts['3-034o'];
+      const pick = await c.choice(T('3-034'), o);
+      c.chat('minseok', { id: '3-034s', time: '11/18 22:16', from: '서진우', text: o[pick] });
+      await c.wait(2000);
+      c.chat('minseok', { id: pick === 0 ? '3-035' : '3-036', time: '11/18 22:18', from: '정민석', text: T(pick === 0 ? '3-035' : '3-036') });
+      await c.wait(1600);
+      c.chat('minseok', { id: '3-037', time: '11/18 22:20', from: '정민석', text: T('3-037') });
+      await c.wait(2600);
+      c.sms('unknown', T('3-038'), '11/18 22:24', '3-038');
+      await c.wait(2400);
+      // 심리전 보상: 동조한 사람에게는 진짜 정보, 경계한 사람에게는 섬뜩한 복선
+      const { dong, kyung } = c.state.stats;
+      if (dong >= 2 && dong >= kyung) {
+        c.sms('unknown', T('3-039'), '11/18 22:31', '3-039');
+        await c.wait(1200);
+        await c.narrate(T('3-040'));
+      } else if (kyung >= 2) {
+        c.sms('unknown', T('3-040a'), '11/18 22:31', '3-040a');
+        await c.wait(1200);
+        await c.narrate(T('3-040b'));
+      }
+      c.flag('c3MinseokDone');
+    },
+  });
+
+  d.register({
+    id: 'c3_ready',
+    when: (s) => on3(s) && solved(s, 'q31') && solved(s, 'q32') && solved(s, 'q33') && s.flags.c3MinseokDone,
+    async run(c) {
+      c.state.submissions.s3 = c.state.submissions.s3 || { tries: 0, passed: false };
+      await c.narrate(T('3-ready'));
+    },
+  });
+
+  d.register({
+    id: 'c3_pass',
+    when: (s) => on3(s) && s.submissions.s3 && s.submissions.s3.passed,
+    async run(c) {
+      await c.narrate([T('3-043'), T('3-044')]);
+    },
+  });
+
+  d.register({
+    id: 'c3_night',
+    when: (s) => on3(s) && s.fired.c3_pass,
+    async run(c) {
+      await c.timeskip('11/18 23:58', 'night');
+      c.sms('unknown', T('3-045'), '11/18 23:58', '3-045');
+      await c.wait(c.ui.fast ? 100 : 4000);
+      c.sms('unknown', T('3-046'), '11/18 23:59', '3-046');
+      await c.wait(1500);
+      await c.narrate(T('3-047'));
+    },
+  });
+
+  d.register({
+    id: 'c3_end',
+    when: (s) => on3(s) && s.fired.c3_night,
+    async run(c) {
+      await c.wait(1200);
+      c.ui.teaser = ch3Content().teaser;
+      await c.chapterEnd({ chapter: 3, title: ch3Content().title, question: T('3-endq') });
+    },
+  });
+}

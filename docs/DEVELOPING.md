@@ -15,8 +15,8 @@ src/
   data/
     story.js            1장까지의 대사·메모·메시지·질문·폰 속 단서 (공개)
     flow.js             진행 규칙 (시나리오 시트의 '트리거' 칸)
-    registry.js         장에 상관없이 질문·제출·대사·단서 찾기 (2장은 암호문에서)
-    secure.gen.js       자동 생성: 정답 해시와 2장 암호문 (직접 고치지 않음)
+    registry.js         장에 상관없이 질문·제출·대사·단서 찾기 (2장부터는 암호문에서)
+    secure.gen.js       자동 생성: 정답 해시와 잠긴 장(2장~) 암호문 (직접 고치지 않음)
   ui/
     ui.js               폰 뼈대: 화면 이동, 상태 표시줄, 알림, 겹치는 창 관리
     clues.js            길게 눌러 카드 저장, 짧게 눌러 생각 떠올리기
@@ -68,14 +68,15 @@ d.register({
 
 ## 폰 속 단서 (생각)
 
-물음이 열려 있는 동안, `THOUGHTS[줄 id]`에 걸린 줄에는 연필 밑줄이 생깁니다. 짧게 누르면 생각이 떠오르고 정리 노트에 쌓입니다. 1장 단서는 `story.js`, 2장 단서는 `content/ch2.json`의 `thoughts`에 씁니다.
+물음이 열려 있는 동안, `THOUGHTS[줄 id]`에 걸린 줄에는 연필 밑줄이 생깁니다. 짧게 누르면 생각이 떠오르고 정리 노트에 쌓입니다. 1장 단서는 `story.js`, 2장부터는 `content/chN.json`의 `thoughts`에 씁니다.
 
 ## 새 장을 넣는 법
 
-1. `content/ch3.json`에 대사·질문·단서를 쓰고, `content/answers.json`에 정답을 적습니다.
-2. `scripts/build-data.mjs`에서 3장을 2장 결론(`s2`) 열쇠로 잠그도록 추가합니다.
-3. `data/flow.js`에 `registerChapter3`을 만들고 대사는 `T('3-xxx')`로 가져옵니다.
-4. `tests/e2e/playthrough.spec.js`에 3장 플레이를 이어 붙입니다.
+1. `content/chN.json`에 대사·질문·제출·단서·그림을 쓰고, `content/answers.json`에 `qN1~`, `sN` 정답을 적습니다. 근거 카드 조합이 여러 개 맞으면 `sN.alt`에 추가합니다.
+2. `build-data.mjs`가 `chN.json`을 찾아 `s(N-1)` 정답으로 자동 잠급니다. 따로 고칠 것은 없습니다.
+3. `data/registry.js`의 `LAST_CHAPTER`와 `CHAPTER_QUESTIONS`를 늘립니다.
+4. `data/flow.js`에 `registerChapterN`을 만들고 `main.js`에 등록합니다. 대사는 `T('N-xxx')`로 가져옵니다.
+5. `tests/e2e/playthrough.spec.js`에 N장 플레이를 이어 붙입니다.
 
 ## 테스트
 

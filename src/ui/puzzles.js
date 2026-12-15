@@ -90,7 +90,7 @@ export function installPuzzles(k) {
 
   // ── 장 끝 제출 (결론 1개 + 근거 카드) ──
   ui.submission = (sid) => {
-    sid = sid || (state.chapter === 2 ? 's2' : 's1');
+    sid = sid || `s${Math.max(1, state.chapter)}`;
     const sub = state.submissions[sid];
     const S = getSubmission(sid);
     if (!sub || !S) return;
@@ -132,7 +132,8 @@ export function installPuzzles(k) {
         // 맞힌 결론과 카드가 곧 다음 장을 여는 열쇠
         state.keys = state.keys || {};
         state.keys[sid] = r.key;
-        if (sid === 's1') await unlock('ch2', r.key);
+        // 다음 장 본문은 이 제출의 정답으로만 열린다
+        await unlock(`ch${Number(sid.slice(1)) + 1}`, r.key);
         sfx.stamp();
         closeModal();
         ui.toast('결론이 받아들여졌어요');

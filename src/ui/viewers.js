@@ -1,6 +1,6 @@
 // 사진 보기: 메신저 사진 확대, 2004년 앨범 사진 뷰어(확대·이동·자국 찾기)
 import { h, clear, art } from './h.js';
-import { T, ch2Content } from '../data/registry.js';
+import { T, ch2Content, chContent } from '../data/registry.js';
 import { photo } from './art.js';
 import { photoSrc, MARK14 } from './photos2004.js';
 import { sfx } from './sound.js';
@@ -39,44 +39,16 @@ export function installViewers(k) {
     const level = h('span', { class: 'pv-level', text: '×1' });
     const voice = h('p', { class: 'viewer-cap' });
     const saveBtn = h('button', { class: 'ghost small', text: '카드로 저장' });
-    let z = 1; let tx = 0; let ty = 0; let stareTimer = null;
-    const apply = () => {
-      const W = stage.clientWidth; const H = stage.clientHeight;
-      tx = Math.min(0, Math.max(W - W * z, tx));
-      ty = Math.min(0, Math.max(H - H * z, ty));
-      img.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
-      level.textContent = `×${z}`;
-      check();
-    };
+    let stareTimer = null;
+    const zm = zoomable(stage, img, level, () => check());
     // 14번: 끝까지 확대해 배기관 끝을 보면 자국이 보인다
     const check = () => {
       clearTimeout(stareTimer);
-      if (n !== 14 || z < 4) return;
-      const W = stage.clientWidth; const H = stage.clientHeight;
-      const cx = (W / 2 - tx) / (W * z); const cy = (H / 2 - ty) / (H * z);
+      if (n !== 14 || zm.z < 4) return;
+      const { cx, cy } = zm.center();
       if (cx < MARK14.x0 || cx > MARK14.x1 || cy < MARK14.y0 || cy > MARK14.y1) return;
       if (!state.flags.mark14) { state.flags.mark14 = true; voice.textContent = T('2-016v'); voice.classList.add('on'); ui.change({ type: 'mark14' }); }
       stareTimer = setTimeout(() => { if (!state.flags.stare14) { state.flags.stare14 = true; ui.change({ type: 'stare' }); } }, ui.fast ? 200 : 10000);
-    };
-    let down = null;
-    stage.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY, tx, ty, moved: false }; stage.setPointerCapture(e.pointerId); };
-    stage.onpointermove = (e) => {
-      if (!down) return;
-      const dx = e.clientX - down.x; const dy = e.clientY - down.y;
-      if (Math.abs(dx) + Math.abs(dy) > 6) down.moved = true;
-      if (down.moved && z > 1) { tx = down.tx + dx; ty = down.ty + dy; img.style.transition = 'none'; apply(); }
-    };
-    stage.onpointerup = (e) => {
-      const d = down; down = null;
-      img.style.transition = '';
-      if (!d || d.moved) return;
-      const r = stage.getBoundingClientRect();
-      const px = e.clientX - r.left; const py = e.clientY - r.top;
-      const z2 = z === 1 ? 2 : z === 2 ? 4 : 1;
-      if (z2 === 1) { tx = 0; ty = 0; } else { tx = px - (px - tx) * (z2 / z) + (r.width / 2 - px); ty = py - (py - ty) * (z2 / z) + (r.height / 2 - py); }
-      z = z2;
-      sfx.key();
-      apply();
     };
     saveBtn.onclick = () => {
       if (n === 14 && state.flags.mark14) ui.saveCard({ cardId: c.photoCard.id, cardLabel: c.photoCard.label, cardText: c.photoCard.text });
@@ -100,7 +72,81 @@ export function installViewers(k) {
         h('button', { class: 'ghost small', text: '다음 ›', disabled: n === 20, onclick: () => go(1) })));
     clear(modal).append(box);
     modal.classList.add('on', 'dark');
-    requestAnimationFrame(apply);
+    requestAnimationFrame(zm.apply);
   };
 
+  // ── 장 본문 속 그림(엽서, 통장 등) 뷰어: 같은 확대·이동, 카드로 저장 ──
+  ui.imageViewer = (key, { chapter = 3 } = {}) => {
+    const c = chContent(chapter);
+    const im = c && c.images && c.images[key];
+    if (!im) return;
+    const img = h('img', { class: 'pv-img', src: svgSrc(im.svg), alt: im.title, draggable: 'false' });
+    const stage = h('div', { class: 'pv-stage' }, img);
+    const level = h('span', { class: 'pv-level', text: '×1' });
+    const voice = h('p', { class: 'viewer-cap', text: im.voice || '' });
+    const zm = zoomable(stage, img, level, () => {});
+    const card = () => (im.cardSolved && state.flags.map3 ? im.cardSolved : im.card);
+    if (!state.flags[`img_${key}`]) { state.flags[`img_${key}`] = true; ui.change({ type: 'image', key }); }
+    if (im.voice) setTimeout(() => voice.classList.add('on'), ui.fast ? 0 : 700);
+    const box = h('div', { class: 'viewer pv' },
+      h('div', { class: 'viewer-top' },
+        h('button', { class: 'viewer-x', 'aria-label': '닫기', text: '×', onclick: closeModal }),
+        h('div', { class: 'pv-title' }, h('b', { text: im.title }), h('small', { text: im.sub || '' })),
+        level),
+      h('div', { class: 'viewer-stage' }, stage),
+      h('p', { class: 'viewer-tip', text: '탭하면 확대 (×2 → ×4), 확대한 채로 끌어서 이동' }),
+      voice,
+      h('div', { class: 'pv-bar' },
+        h('span'),
+        im.card ? h('button', { class: 'ghost small', text: '카드로 저장', onclick: () => { const cd = card(); ui.saveCard({ cardId: cd.id, cardLabel: cd.label, cardText: cd.text }); } }) : h('span'),
+        h('span')));
+    clear(modal).append(box);
+    modal.classList.add('on', 'dark');
+    requestAnimationFrame(zm.apply);
+  };
+}
+
+const svgCache = new Map();
+const svgSrc = (svg) => {
+  if (!svgCache.has(svg)) svgCache.set(svg, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  return svgCache.get(svg);
+};
+
+// 탭하면 그 자리를 중심으로 ×2 → ×4 → 원래대로, 확대한 채 끌어서 이동
+function zoomable(stage, img, level, onApply) {
+  const zm = { z: 1, tx: 0, ty: 0 };
+  zm.apply = () => {
+    const W = stage.clientWidth; const H = stage.clientHeight;
+    zm.tx = Math.min(0, Math.max(W - W * zm.z, zm.tx));
+    zm.ty = Math.min(0, Math.max(H - H * zm.z, zm.ty));
+    img.style.transform = `translate(${zm.tx}px, ${zm.ty}px) scale(${zm.z})`;
+    level.textContent = `×${zm.z}`;
+    onApply();
+  };
+  // 지금 화면 가운데가 그림의 어디(0~1)인가
+  zm.center = () => {
+    const W = stage.clientWidth; const H = stage.clientHeight;
+    return { cx: (W / 2 - zm.tx) / (W * zm.z), cy: (H / 2 - zm.ty) / (H * zm.z) };
+  };
+  let down = null;
+  stage.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY, tx: zm.tx, ty: zm.ty, moved: false }; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x; const dy = e.clientY - down.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) down.moved = true;
+    if (down.moved && zm.z > 1) { zm.tx = down.tx + dx; zm.ty = down.ty + dy; img.style.transition = 'none'; zm.apply(); }
+  };
+  stage.onpointerup = (e) => {
+    const d = down; down = null;
+    img.style.transition = '';
+    if (!d || d.moved) return;
+    const r = stage.getBoundingClientRect();
+    const px = e.clientX - r.left; const py = e.clientY - r.top;
+    const z2 = zm.z === 1 ? 2 : zm.z === 2 ? 4 : 1;
+    if (z2 === 1) { zm.tx = 0; zm.ty = 0; } else { zm.tx = px - (px - zm.tx) * (z2 / zm.z) + (r.width / 2 - px); zm.ty = py - (py - zm.ty) * (z2 / zm.z) + (r.height / 2 - py); }
+    zm.z = z2;
+    sfx.key();
+    zm.apply();
+  };
+  return zm;
 }

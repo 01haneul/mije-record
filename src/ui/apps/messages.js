@@ -2,6 +2,7 @@
 import { h, art } from '../h.js';
 import { CONTACTS, CHATS, CHAT_ORDER } from '../../data/story.js';
 import { photo, icon } from '../art.js';
+import { ch3Content } from '../../data/registry.js';
 import { savable, avatar, head, largeHead, dayLabel, ampm } from './common.js';
 
 // ── 문자 ──
@@ -49,11 +50,20 @@ export function sms(ui, state, thread) {
 }
 
 // ── 메신저 ──
+// 대화방: 3장부터 박선희 님 방이 열리면 암호문 속 메시지로 채운다
+function chatOf(state, id) {
+  const base = CHATS[id];
+  const c3 = ch3Content();
+  if (id === 'sunhee' && state.flags.sunheeOpen && c3) return { ...base, locked: null, name: c3.sunheeName, messages: c3.sunhee };
+  return base;
+}
+
 export function messenger(ui, state, chatId) {
   if (!chatId) {
     const list = h('div', { class: 'list scroll' });
     CHAT_ORDER.forEach((id) => {
-      const c = CHATS[id];
+      const c0 = chatOf(state, id);
+      const c = { ...c0, messages: [...c0.messages, ...((state.chatExtra && state.chatExtra[id]) || [])] };
       const last = c.messages[c.messages.length - 1];
       const group = (c.members || '').includes(',') || /\d+명/.test(c.members || '');
       list.append(h('button', {
@@ -70,7 +80,7 @@ export function messenger(ui, state, chatId) {
       h('header', { class: 'msg-head' }, h('button', { class: 'back', 'aria-label': '홈으로', onclick: () => ui.back() }, art(icon.back)), h('b', { text: '채팅' }), h('div', { class: 'head-tools' }, art(icon.search), art(icon.more))),
       list);
   }
-  const base = CHATS[chatId];
+  const base = chatOf(state, chatId);
   const c = { ...base, messages: [...base.messages, ...((state.chatExtra && state.chatExtra[chatId]) || [])] };
   const body = h('div', { class: 'thread scroll' });
   let lastDay = '';
@@ -80,8 +90,13 @@ export function messenger(ui, state, chatId) {
     if (day !== lastDay) { body.append(h('div', { class: 'day pill', text: dayLabel(day) })); lastDay = day; lastFrom = ''; }
     const me = mm.from === '서진우';
     const label = me ? `서진우 → ${c.name} · ${mm.time}` : `${mm.from} · ${mm.time}`;
-    const bubble = h('div', savable(mm.id, label, mm.text, { class: `bubble ${mm.deleted ? 'deleted' : ''} ${mm.photo || mm.file ? 'media' : ''}` }));
-    if (mm.photo) {
+    const bubble = h('div', savable(mm.id, label, mm.text, { class: `bubble ${mm.deleted ? 'deleted' : ''} ${mm.photo || mm.file || mm.img ? 'media' : ''}` }));
+    if (mm.img) {
+      const im = ch3Content() && ch3Content().images[mm.img];
+      const cap = mm.text.replace(/^\[사진\]\s*/, '');
+      if (im) bubble.append(h('button', { class: 'photo-thumb', 'aria-label': '사진 크게 보기', onclick: (e) => { e.stopPropagation(); ui.imageViewer(mm.img); } }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(im.svg)}`, alt: im.title })));
+      if (cap) bubble.append(h('span', { class: 'cap-text', text: cap }));
+    } else if (mm.photo) {
       const cap = mm.text.replace(/^\[사진\]\s*/, '');
       bubble.append(h('button', { class: 'photo-thumb', 'aria-label': '사진 크게 보기', onclick: (e) => { e.stopPropagation(); ui.viewer(mm.id, mm.photo, `${mm.from} · ${mm.time}`); } }, art(photo(mm.id))));
       if (cap) bubble.append(h('span', { class: 'cap-text', text: cap }));

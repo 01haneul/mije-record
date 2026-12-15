@@ -38,8 +38,9 @@ export function createUI(root, state, persist) {
   const modal = h('div', { class: 'modal-layer' });
   const toastEl = h('div', { class: 'toast', role: 'status' });
   const thinkEl = h('div', { class: 'think-pop', role: 'status', 'aria-live': 'polite' });
+  const offEl = h('div', { class: 'screen-off', 'aria-hidden': 'true' });
   const screen = h('div', { class: 'screen' },
-    statusbar, view, callLayer, bannerEl, overlay, modal, thinkEl, toastEl,
+    statusbar, view, callLayer, bannerEl, overlay, modal, thinkEl, toastEl, offEl,
     h('div', { class: 'glare' }),
     h('div', { class: 'home-indicator', onclick: () => ui.goHome(), title: '홈으로' }),
   );
@@ -50,6 +51,11 @@ export function createUI(root, state, persist) {
   root.append(room, device, menuBtn);
 
   ui.emit = (evt) => ui.director && ui.director.emit(evt);
+  // 폰을 끈 것처럼 화면을 몇 초 동안 까맣게 (3장: 답하지 않고 폰을 끈다)
+  ui.screenOff = (sec) => {
+    offEl.classList.add('on');
+    setTimeout(() => offEl.classList.remove('on'), sec * 1000);
+  };
   // 겹친 창(독백·질문·통화)이 없는 평온한 상태인가
   ui.isCalm = () => !overlayOpen && !modal.classList.contains('on') && !k.inCall();
   ui.change = (evt) => { persist(); ui.refresh(); ui.emit(evt || { type: 'change' }); };

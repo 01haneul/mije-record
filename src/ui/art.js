@@ -258,6 +258,7 @@ export const icon = {
 
 // 앱 아이콘 (그라데이션 배경 + 흰 그림)
 export const appIcon = {
+  map: I('<path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z" fill="#eef3e6"/><path d="M9 4.5v13M15 6.5v13" stroke="#b9c7ad" stroke-width="1"/><path d="M4 12c3-1 5 1 8 0s5-2 8-1" stroke="#6fa3d8" stroke-width="1.4" fill="none"/><path d="M15.5 6.2c-1.7 0-3 1.3-3 3 0 2.2 3 5.3 3 5.3s3-3.1 3-5.3c0-1.7-1.3-3-3-3z" fill="#e8505b"/><circle cx="15.5" cy="9.2" r="1.1" fill="#fff"/>'),
   sms: I('<path d="M12 5C7 5 3.5 8 3.5 11.6c0 2 1.1 3.8 2.9 5L5.6 20l3.6-2c.9.2 1.8.3 2.8.3 5 0 8.5-3 8.5-6.7S17 5 12 5z" fill="#fff"/>'),
   messenger: I('<path d="M12 4.5c-4.9 0-8.5 3-8.5 6.8 0 2.4 1.5 4.5 3.9 5.7l-.8 3 3.4-2.2c.6.1 1.3.2 2 .2 4.9 0 8.5-3 8.5-6.7S16.9 4.5 12 4.5z" fill="#2a2210"/><circle cx="8.3" cy="11.3" r="1.2" fill="#f2c84b"/><circle cx="12" cy="11.3" r="1.2" fill="#f2c84b"/><circle cx="15.7" cy="11.3" r="1.2" fill="#f2c84b"/>'),
   memo: I('<rect x="5" y="3.5" width="14" height="17" rx="2" fill="#fffdf4"/><rect x="5" y="3.5" width="14" height="4" rx="2" fill="#f2b632"/><path d="M8 11h8M8 14h8M8 17h5" stroke="#c9bfa4" stroke-width="1.3"/>'),

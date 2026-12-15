@@ -24,7 +24,7 @@ test('__proto__를 심은 코드는 프로토타입을 오염시키지 못한다
 
 test('범위를 벗어난 값은 잘라 낸다', () => {
   const s = fromCode(toCode({ ...newState(), chapter: 99, name: '아주아주아주아주긴이름입니다' }));
-  assert.equal(s.chapter, 2);
+  assert.equal(s.chapter, 6);
   assert.ok(s.name.length <= 8);
 });
 

@@ -2,7 +2,8 @@ import './style.css';
 import { newState, load, save, clearSave, fromCode } from './engine/state.js';
 import { createDirector } from './engine/director.js';
 import { createUI } from './ui/ui.js';
-import { registerFlow, registerChapter2 } from './data/flow.js';
+import { registerFlow, registerChapter2, registerChapter3 } from './data/flow.js';
+import { LAST_CHAPTER } from './data/registry.js';
 import { unlock } from './engine/secure.js';
 import { setupNative } from './native.js';
 
@@ -21,6 +22,7 @@ function boot(s, saved) {
   ui.director = director;
   registerFlow(director);
   registerChapter2(director);
+  registerChapter3(director);
   ui.hasSave = saved;
 
   ui.onStart = (name) => {
@@ -31,8 +33,16 @@ function boot(s, saved) {
     afterIntro();
   };
   ui.onContinue = async () => {
-    // 2장 이후 저장이면 1장 결론으로 만든 열쇠로 2장을 연다
-    if (s.keys && s.keys.s1) await unlock('ch2', s.keys.s1);
+    // N장 이후 저장이면 (N-1)장 결론으로 만든 열쇠로 N장을 연다
+    for (let n = 2; n <= LAST_CHAPTER; n++) if (s.keys && s.keys[`s${n - 1}`]) await unlock(`ch${n}`, s.keys[`s${n - 1}`]);
+    // 예전 체험판 엔딩까지 본 저장: 새 장이 생겼으면 엔딩을 걷고 다음 장으로 이어 간다
+    let moreChapters = false;
+    if (s.flags.demoDone && s.chapter < LAST_CHAPTER && s.keys && s.keys[`s${s.chapter}`]) {
+      delete s.flags.demoDone;
+      s.chapter += 1;
+      moreChapters = true;
+      persist();
+    }
     // 예전 데모(암호화 전)에서 1장을 끝낸 저장: 2장 열쇠가 없으니 1장 결론을 한 번 더 제출하게 한다
     if (s.submissions.s1 && s.submissions.s1.passed && !(s.keys && s.keys.s1)) {
       s.submissions.s1 = { tries: 0, passed: false };
@@ -45,6 +55,7 @@ function boot(s, saved) {
     if (s.flags.demoDone) { ui.show({ view: 'home' }); ui.demoEnd(); return; }
     ui.show(s.flags.unlocked ? { view: 'home' } : { view: s.flags.phoneOn ? 'lock' : 'blank' });
     director.emit({ type: 'start' });
+    if (moreChapters) { setTimeout(() => ui.toast('새 장이 추가됐어요. 이어서 진행합니다.'), 600); director.emit({ type: 'nextChapter' }); }
     if (!s.flags.phoneOn) afterIntro();
   };
   ui.onReset = () => { clearSave(); location.reload(); };

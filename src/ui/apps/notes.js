@@ -1,7 +1,7 @@
 // 메모와 정리 노트(물음·떠오른 생각·실마리)
 import { h, art } from '../h.js';
-import { MEMOS, THOUGHTS } from '../../data/story.js';
-import { CHAPTER_QUESTIONS, getQuestion, getSubmission, ch2Content, thoughtsFor } from '../../data/registry.js';
+import { MEMOS } from '../../data/story.js';
+import { CHAPTER_QUESTIONS, getQuestion, getSubmission, thoughtsFor, allThoughts } from '../../data/registry.js';
 import { icon } from '../art.js';
 import { sfx } from '../sound.js';
 import { YEAR, savable, ampm } from './common.js';
@@ -13,9 +13,7 @@ export function openQuestions(state) {
 
 // 이 물음에 걸린 폰 속 단서 수
 export function clueTotal(q) {
-  const c = ch2Content();
-  const all = { ...THOUGHTS, ...((c && c.thoughts) || {}) };
-  return Object.values(all).filter((list) => list.some((x) => x.q === q)).length;
+  return Object.values(allThoughts()).filter((list) => list.some((x) => x.q === q)).length;
 }
 
 // ── 메모 ──

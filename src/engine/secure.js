@@ -25,26 +25,33 @@ export async function checkSubmission(sid, concl, cards) {
   const cardStr = [...cards].sort().join(',');
   const okConcl = (await sha(`mije:${sid}:c:${concl}`)) === c.concl;
   const key = `${concl}|${cardStr}`;
-  const okFull = okConcl && (await sha(`mije:${sid}:${key}`)) === c.full;
+  const fulls = Array.isArray(c.full) ? c.full : [c.full];
+  const okFull = okConcl && fulls.includes(await sha(`mije:${sid}:${key}`));
   return { concl: okConcl, full: okFull, key: okFull ? key : null };
 }
 
 const fromB64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
 const opened = {};
 
+// 잠긴 장 열기: 정답 경로로 감싼 열쇠(wrap)를 하나씩 풀어 보고, 풀리면 그 열쇠로 본문을 연다
 export async function unlock(name, pass) {
   if (opened[name]) return opened[name];
   const L = LOCKED[name];
   if (!L || !pass || !subtle) return null;
-  try {
-    const base = await subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
-    const key = await subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(L.salt), iterations: L.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(L.iv) }, key, fromB64(L.data));
-    opened[name] = JSON.parse(new TextDecoder().decode(plain));
-    return opened[name];
-  } catch {
-    return null;
+  const base = await subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  for (const w of L.wraps) {
+    try {
+      const kek = await subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(w.salt), iterations: L.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const cekRaw = await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(w.iv) }, kek, fromB64(w.data));
+      const cek = await subtle.importKey('raw', cekRaw, 'AES-GCM', false, ['decrypt']);
+      const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(L.iv) }, cek, fromB64(L.data));
+      opened[name] = JSON.parse(new TextDecoder().decode(plain));
+      return opened[name];
+    } catch {
+      // 이 경로의 열쇠가 아니다. 다음 wrap을 시도한다
+    }
   }
+  return null;
 }
 
 export const content = (name) => opened[name] || null;

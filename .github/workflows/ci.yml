@@ -9,6 +9,9 @@ on:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    env:
+      # 있으면 정답 경로별 장 열기 테스트까지 돈다 (없으면 그 3개만 건너뜀)
+      MIJE_ANSWERS: ${{ secrets.MIJE_ANSWERS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

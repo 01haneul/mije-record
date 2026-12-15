@@ -50,7 +50,7 @@ function sanitize(input) {
     else if (def && typeof def === 'object') { if (v && typeof v === 'object' && !Array.isArray(v)) base[k] = clean(v); }
     else if (typeof v === typeof def) base[k] = v;
   }
-  base.chapter = Math.max(0, Math.min(2, base.chapter | 0));
+  base.chapter = Math.max(0, Math.min(6, base.chapter | 0));
   base.name = String(base.name).slice(0, 8) || '한유진';
   return base;
 }

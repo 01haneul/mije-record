@@ -13,7 +13,7 @@ export function boot(ui, state) {
   return h('div', { class: 'boot' },
     wallImg('wall-img boot-bg'),
     h('div', { class: 'boot-inner' },
-      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '체험판 · 프롤로그 ~ 2장' })),
+      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '체험판 · 프롤로그 ~ 3장' })),
       h('div', { class: 'boot-actions' },
         ...(ui.hasSave
           ? [h('button', { class: 'primary', text: '이어하기', onclick: () => ui.onContinue() }),
@@ -26,7 +26,7 @@ export function boot(ui, state) {
         h('button', { class: 'link', text: '설정', onclick: () => ui.gameMenu() }),
         h('i', { text: '·' }),
         h('button', { class: 'link', text: '만든 사람', onclick: () => ui.credits() })),
-      h('p', { class: 'proto', text: '체험판 v0.5 · 약 40~60분 · 이어폰을 권장합니다' })),
+      h('p', { class: 'proto', text: '체험판 v0.6 · 약 60~90분 · 이어폰을 권장합니다' })),
   );
 }
 
@@ -131,8 +131,8 @@ export function home(ui, state) {
   const unread = Object.values(state.sms.unread).reduce((a, b) => a + b, 0);
   const openQ = Object.values(state.questions).some((q) => q.state === 'open') || (state.submissions.s1 && !state.submissions.s1.passed);
 
-  const unreadChats = state.apps.messenger ? CHAT_ORDER.filter((id) => !CHATS[id].locked && !state.chatsRead[id]).length : 0;
-  const openQ2 = openQ || (state.submissions.s2 && !state.submissions.s2.passed);
+  const unreadChats = state.apps.messenger ? CHAT_ORDER.filter((id) => (!CHATS[id].locked || (id === 'sunhee' && state.flags.sunheeOpen)) && !state.chatsRead[id]).length : 0;
+  const openQ2 = openQ || Object.values(state.submissions).some((x) => x && !x.passed);
   const newQ = openQuestions(state).filter((q) => !state.qSeen[q]).length;
   const badgeFor = { sms: unread, messenger: unreadChats, memo: newQ, board: openQ2 ? '!' : 0 };
   const appBtn = (key) => h('button', { class: 'icon', onclick: () => ui.open(key) },
@@ -140,7 +140,7 @@ export function home(ui, state) {
     h('small', { text: APP_META[key].name }));
   const dl = dateLabel(state);
   const dockKeys = ['sms', 'messenger', 'memo', 'files'].filter((k) => state.apps[k]);
-  const gridKeys = ['photos', 'board'].filter((k) => state.apps[k]);
+  const gridKeys = ['photos', 'map', 'board'].filter((k) => state.apps[k]);
   return h('div', { class: 'home' },
     h('div', { class: 'wall dim' }, wallImg()),
     h('div', { class: 'widgets' },

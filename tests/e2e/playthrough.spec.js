@@ -61,7 +61,7 @@ test('프롤로그 → 1장 → 2장 → 체험판 끝, 다시 열면 이어하�
   async function submit(sid) {
     await home();
     await page.locator('.icon', { hasText: '추리 보드' }).click();
-    await page.getByText(`${sid === 's1' ? 1 : 2}장 결론 제출하기`).click();
+    await page.getByText(`${sid.slice(1)}장 결론 제출하기`).click();
     await page.locator('.modal-layer.on .q-opt').nth(Number(ANS[sid].concl)).click();
     for (const c of ids(ANS[sid].cards)) await page.locator(`.sub-card[data-card-id="${c}"]`).click();
     await page.locator('.modal-layer.on .primary', { hasText: '제출' }).click();
@@ -186,6 +186,75 @@ test('프롤로그 → 1장 → 2장 → 체험판 끝, 다시 열면 이어하�
   await drain([], 1500);
 
   await submit('s2');
+  await drain([0]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+  await page.locator('.chapter-end .primary').click();
+
+  // ── 3장 (2장 결론으로만 열리는 암호문) ──
+  await drain([0]);
+  await expect.poll(() => st('flags.ch3Files')).toBe(true);
+  await home();
+  await page.locator('.icon', { hasText: '파일' }).click();
+  await page.locator('.file-item', { hasText: '2011' }).click();
+  for (const name of ['2011.10.12', '2011.11.02']) {
+    await page.locator('.file-row', { hasText: name }).click();
+    await page.waitForTimeout(250);
+    await page.locator('header .back').first().click();
+  }
+  await page.locator('.file-row', { hasText: '엽서_앞면' }).click();
+  await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([], 1200);
+  expect(await st('apps.map')).toBe(true);
+
+  // 지도: 틀린 좌표 한 번, 그다음 정답
+  await home();
+  await page.locator('.icon', { hasText: '지도' }).click();
+  await page.fill('.map-in >> nth=0', '371.842');
+  await page.fill('.map-in >> nth=1', '1285.199');
+  await page.getByRole('button', { name: '좌표로 찾기' }).click();
+  await expect(page.locator('.map-result')).toContainText('숫자');
+  const [lat, lng] = ANS.map3.split(',');
+  await page.fill('.map-in >> nth=0', lat);
+  await page.fill('.map-in >> nth=1', lng);
+  await page.getByRole('button', { name: '좌표로 찾기' }).click();
+  await expect.poll(() => st('flags.map3')).toBe(true);
+  await shot(page, '10-map');
+  await drain([], 2500);
+  expect(await st('flags.ch3Scrap')).toBe(true);
+
+  // 엽서를 다시 저장하면 해독된 카드가 된다
+  await home();
+  await page.locator('.icon', { hasText: '파일' }).click();
+  await page.locator('.file-item', { hasText: '2011' }).click();
+  await page.locator('.file-row', { hasText: '엽서_앞면' }).click();
+  await page.locator('.pv-bar').getByText('카드로 저장').click();
+  await page.locator('.viewer-x').click();
+  await page.locator('.file-row', { hasText: '1998 스크랩' }).click();
+  await saveIfHere(ids(ANS.s3.cards));
+  await drain([], 2500);
+  await solveOpenQuestions();
+  await drain([], 1500);
+  expect(await st('flags.sunheeOpen')).toBe(true);
+
+  // 박선희 님 대화방: 끝까지 읽고 통장 사진을 본다
+  await home();
+  await page.locator('.icon', { hasText: '메신저' }).click();
+  await page.locator('.row-item', { hasText: '박선희' }).click();
+  await page.evaluate(() => { const t = document.querySelector('.thread'); t.scrollTop = t.scrollHeight; t.dispatchEvent(new Event('scroll')); });
+  await saveIfHere(ids(ANS.s3.cards));
+  await page.locator('.photo-thumb').first().click();
+  await shot(page, '11-bankbook');
+  await drain([0], 2500);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  expect(await st('flags.c3Told')).toBe(true);
+  await solveOpenQuestions();
+  await drain([0], 3000);
+  expect(await st('flags.c3MinseokDone')).toBe(true);
+
+  await submit('s3');
   await drain([0]);
   await expect(page.locator('.chapter-end')).toBeVisible();
   await page.locator('.chapter-end .primary').click();
