@@ -724,8 +724,10 @@ export function registerChapter4(d) {
   d.register({ id: 'c4_q44', quiet: true, when: (s) => on4(s) && s.fired.c4_tape, run: async (c) => c.openQuestion('q44') });
 
   // 숨은 진실 (선택): 복구 폴더 앞쪽 사진, 녹음 목록 맨 아래
-  d.register({ id: 'c4_h1', when: (s) => on4(s) && (s.flags.img_old1 || s.flags.img_old2 || s.flags.img_old3), run: async (c) => { c.flag('H1'); await c.narrate(T('4-078')); } });
-  d.register({ id: 'c4_h3', when: (s) => on4(s) && s.flags.heardShout, run: async (c) => { c.flag('H3'); await c.narrate(T('4-080')); } });
+  // 숨은 진실은 4장에서 놓쳐도 최종장까지 찾을 수 있어야 한다 (진짜 엔딩 조건)
+  const from4 = (s) => s.chapter >= 4 && !!ch4Content();
+  d.register({ id: 'c4_h1', when: (s) => from4(s) && (s.flags.img_old1 || s.flags.img_old2 || s.flags.img_old3), run: async (c) => { c.flag('H1'); await c.narrate(T('4-078')); } });
+  d.register({ id: 'c4_h3', when: (s) => from4(s) && s.flags.heardShout, run: async (c) => { c.flag('H3'); await c.narrate(T('4-080')); } });
 
   d.register({ id: 'c4_label', quiet: true, when: (s) => on4(s) && solved(s, 'q44'), run: async (c) => c.narrate(T('4-074')) });
 
