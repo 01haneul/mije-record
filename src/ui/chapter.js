@@ -4,6 +4,7 @@ import { h, clear } from './h.js';
 import { CHAPTER_QUESTIONS, LAST_CHAPTER } from '../data/registry.js';
 import { sfx } from './sound.js';
 import { save, fromCode } from '../engine/state.js';
+import { markEnding } from '../data/endings.js';
 
 export function installChapterScreens(k) {
   const { ui, state, persist, overlay, modal, exclusive, openOverlay, closeOverlay, closeModal } = k;
@@ -20,7 +21,7 @@ export function installChapterScreens(k) {
     const codeBtn = h('button', { class: 'ghost', text: '진행 코드 복사' });
     codeBtn.onclick = () => ui.copyCode();
     const last = info.chapter >= LAST_CHAPTER;
-    const next = h('button', { class: 'primary', text: last ? '계속' : `${info.chapter + 1}장으로` });
+    const next = h('button', { class: 'primary', text: last ? '계속' : info.chapter + 1 === LAST_CHAPTER ? '최종장으로' : `${info.chapter + 1}장으로` });
     const box = h('div', { class: 'chapter-end' },
       h('div', { class: 'case-file' },
         h('div', { class: 'cf-cover' }, h('b', { text: '미제 기록' }), h('small', { text: info.title }), h('i', { class: 'cf-seal', text: '대외비' })),
@@ -77,6 +78,7 @@ export function installChapterScreens(k) {
 
   // ── 배드 엔딩: 되돌아갈 지점(스냅숏)이 있으면 그 직전으로 ──
   ui.badEnd = ({ title, text, snapshot }) => {
+    markEnding(1);
     const box = h('div', { class: 'demo-end bad-end' },
       h('div', { class: 'de-stamp bad', text: 'BAD END' }),
       h('h2', { class: 'de-title', text: title }),
@@ -112,7 +114,7 @@ export function installChapterScreens(k) {
     sfx.stamp();
   };
 
-  ui.credits = () => {
+  ui.credits = (onClose) => {
     const box = h('div', { class: 'qbox credits' },
       h('div', { class: 'q-kicker', text: '만든 사람' }),
       h('h3', { text: '미제 기록' }),
@@ -122,7 +124,7 @@ export function installChapterScreens(k) {
         h('dt', { text: '글꼴' }), h('dd', { text: 'Pretendard, 고운바탕, 나눔손글씨 펜 (SIL OFL 1.1)' }),
         h('dt', { text: '앱' }), h('dd', { text: 'Capacitor, Vite' })),
       h('p', { class: 'q-left', text: '이 게임에 나오는 인물, 단체, 지명, 사건은 모두 지어낸 것이며 실제와 관계없습니다.' }),
-      h('div', { class: 'q-actions' }, h('button', { class: 'ghost', text: '닫기', onclick: closeModal })));
+      h('div', { class: 'q-actions' }, h('button', { class: 'ghost', text: '닫기', onclick: () => { closeModal(); if (onClose) onClose(); } })));
     clear(modal).append(box);
     modal.classList.add('on');
   };

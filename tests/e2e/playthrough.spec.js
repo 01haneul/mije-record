@@ -417,13 +417,64 @@ test('프롤로그부터 마지막 장까지 플레이, 다시 열면 이어하�
   await drain([]);
   await expect(page.locator('.chapter-end')).toBeVisible();
   await page.locator('.chapter-end .primary').click();
-  await expect(page.locator('.demo-end')).toBeVisible();
-  await shot(page, '09-demo-end');
-
-  // 다시 열면 이어하기로 체험판 끝 화면
+  await page.waitForTimeout(500);
+  // ── 최종장 (5장 결론으로만 열리는 암호문) ──
+  if (process.env.SNAP6) writeFileSync(process.env.SNAP6, await page.evaluate(() => JSON.stringify(localStorage)));
+  await drain([], 3000);
+  expect(await st('chapter')).toBe(6);
+  const openRequest = async () => { await openApp('추리 보드'); await page.getByText('재수사 요청서 쓰기').click(); await page.waitForTimeout(300); };
+  // 요청서를 처음 열면 상자 이야기 → 상자를 연다
+  await openRequest();
+  await drain([0], 3000);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  expect(await st('flags.pickOn')).toBe(true);
+  // 단체사진에서 나 찾기: 한 번 틀리고, 뒷줄 오른쪽 끝
+  await openApp('사진');
+  await page.locator('.album-extra .row-item', { hasText: '숨김' }).click();
+  await page.locator('.ph-cell').first().click();
+  await page.waitForTimeout(300);
+  await drain([], 600);
+  await page.locator('.pick-btn').click();
+  await page.locator('.pick-kid').nth(0).click();
+  await page.waitForTimeout(400);
+  await shot(page, '14-pick');
+  await page.locator('.pick-kid').nth(5).click();
+  await drain([], 3000);
+  expect(await st('flags.H4')).toBe(true);
+  // 저장됨: 지워진 줄
+  await openApp('사진');
+  await page.locator('.album-extra .row-item', { hasText: '저장됨' }).click();
+  await drain([], 2500);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  expect(await st('flags.H2')).toBe(true);
+  expect(await page.evaluate(() => ['H1', 'H2', 'H3', 'H4'].filter((k) => window.__mije.state.flags[k]).length)).toBe(4);
+  // 재수사 요청서: 범인 + 항목마다 이미 가진 카드로 맞는 조합
+  await openRequest();
+  await page.locator('.rq-who .q-opt').nth(Number(ANS.rq_motive.concl)).click();
+  const have = await page.evaluate(() => Object.keys(window.__mije.state.cards));
+  const secIds = ['rq_motive', 'rq_method', 'rq_proof'];
+  for (let i = 0; i < 3; i++) {
+    const a = ANS[secIds[i]];
+    const combo = [a.cards, ...(a.alt || [])].map(ids).find((cs) => cs.every((c) => have.includes(c)));
+    expect(combo, `${secIds[i]} 조합`).toBeTruthy();
+    const sec = page.locator('.rq-sec').nth(i);
+    await sec.locator('summary').click();
+    for (const c of combo) await sec.locator(`.sub-card[data-card-id="${c}"]`).click();
+  }
+  await shot(page, '15-request');
+  await page.getByRole('button', { name: '요청서 들고 경찰서로' }).click();
+  await drain([0, 0], 4000);
+  await expect(page.locator('.demo-end.ending')).toBeVisible();
+  await expect(page.locator('.de-stamp')).toHaveText('ENDING 3');
+  await page.waitForTimeout(1500);
+  await shot(page, '16-ending');
+  // 다시 열면 이어하기로 엔딩 화면
   await page.reload();
   await page.getByText('이어하기').click();
-  await expect(page.locator('.demo-end')).toBeVisible();
+  await expect(page.locator('.demo-end.ending')).toBeVisible();
+
 
   expect(errors).toEqual([]);
 });

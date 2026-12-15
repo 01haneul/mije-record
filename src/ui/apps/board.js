@@ -21,6 +21,9 @@ export function board(ui, state) {
     if (sub && !sub.passed) sec.append(h('button', { class: 'primary block submit-stamp', text: `${state.chapter}장 결론 제출하기`, onclick: () => ui.submission(sid) }));
     inner.append(sec);
   }
+  if (state.chapter === 6 && state.flags.requestOn && !state.flags.ending) {
+    inner.append(h('section', { class: 'postits' }, h('button', { class: 'primary block submit-stamp', text: '재수사 요청서 쓰기', onclick: () => ui.request() })));
+  }
   const sel = ui._boardSel || (ui._boardSel = new Set());
   inner.append(h('div', { class: 'board-label', text: `단서 카드 ${state.cardOrder.length}장` }));
   if (!state.cardOrder.length) inner.append(h('p', { class: 'empty', text: '아직 카드가 없어요. 메모나 메시지의 중요한 줄을 길게 눌러 저장하세요.' }));

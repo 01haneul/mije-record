@@ -117,7 +117,8 @@ export function installViewers(k) {
       h('div', { class: 'pv-bar' },
         info,
         im.card ? h('button', { class: 'ghost small', text: '카드로 저장', onclick: () => { const cd = card(); ui.saveCard({ cardId: cd.id, cardLabel: cd.label, cardText: cd.text }); } }) : h('span'),
-        h('span')));
+        // 최종장: 단체사진에서 그날의 나를 찾는다
+        key === 'group' && state.flags.pickOn && !state.flags.H4 ? h('button', { class: 'ghost small pick-btn', text: '이 사진에서 나 찾기', onclick: () => { clearTimeout(stareTimer); ui.pickMe(); } }) : h('span')));
     clear(modal).append(box);
     modal.classList.add('on', 'dark');
     requestAnimationFrame(zm.apply);

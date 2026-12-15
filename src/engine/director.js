@@ -94,13 +94,14 @@ export function createDirector({ state, ui, persist, breath = 9000, idleAfter = 
         let firedAny = false;
         let quietDone = false;
         for (const r of rules) {
-          if (state.fired[r.id]) continue;
+          if (state.fired[r.id] && !r.repeat) continue;
           if (r.quiet && (quietDone || !calm(evt))) continue;
           let ok = false;
           try { ok = r.when(state, evt); } catch (e) { console.error(e); }
           if (!ok) continue;
           await r.run(ctx, evt);
-          state.fired[r.id] = 1;
+          // repeat 규칙(최종장 요청서 제출처럼 여러 번 일어나는 일)은 fired로 막지 않는다
+          if (!r.repeat) state.fired[r.id] = 1;
           firedAny = true;
           lastBeat = Date.now();
           if (r.quiet) quietDone = true;

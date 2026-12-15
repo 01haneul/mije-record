@@ -48,7 +48,7 @@ export function installScenes(k) {
     btn.onclick = (e) => { e.stopPropagation(); advance(); };
     overlay.onclick = () => { if (!t.done) t.finish(); else if (!opts.button || i < lines.length - 1) advance(); };
     const skip = opts.style === 'skip';
-    openOverlay(`narr-mode ${opts.scene ? 'with-scene' : ''} ${note ? 'with-note' : ''} ${skip ? 'skip-mode' : ''}`, ...parts);
+    openOverlay(`narr-mode ${opts.scene ? 'with-scene' : ''} ${note ? 'with-note' : ''} ${skip ? 'skip-mode' : ''} ${opts.style === 'flashback' ? 'flashback' : ''}`, ...parts);
     if (skip) {
       text.textContent = lines[0];
       btn.textContent = '계속';

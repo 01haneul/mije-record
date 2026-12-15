@@ -32,6 +32,7 @@ export function installMenu(k) {
         step('3', '질문에 답하기', '충분히 읽으면 질문이 와요. 틀려도 괜찮아요. 막히면 힌트를 하나씩 열 수 있어요.'),
         step('4', '추리 보드에 제출', '결론을 고르고, 그 근거가 되는 카드를 골라 제출해요. 근거까지 맞아야 다음 장이 열려요.')),
       h('p', { class: 'gm-foot', text: '진행 상황은 자동으로 저장돼요.' }),
+      h('button', { class: 'ghost block', text: '엔딩 앨범', onclick: () => ui.endingAlbum() }),
       h('div', { class: 'q-actions col' },
         h('button', { class: 'primary', text: '닫기', onclick: closeModal })),
     );

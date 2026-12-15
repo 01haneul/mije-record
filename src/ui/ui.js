@@ -8,6 +8,7 @@ import { installClues } from './clues.js';
 import { installScenes } from './scenes.js';
 import { installPuzzles } from './puzzles.js';
 import { installChapterScreens } from './chapter.js';
+import { installRequest } from './request.js';
 import { installMenu } from './menu.js';
 import { installViewers } from './viewers.js';
 export function createUI(root, state, persist) {
@@ -181,6 +182,7 @@ export function createUI(root, state, persist) {
   installChapterScreens(k);
   installMenu(k);
   installViewers(k);
+  installRequest(k);
 
   const fresh = new Map();
   ui.markNew = (id) => fresh.set(id, Date.now());

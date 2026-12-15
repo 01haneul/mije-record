@@ -38,3 +38,11 @@ test('결론이 맞아도 카드가 하나라도 다르면 열쇠가 없다', { 
     assert.equal(r.key, null);
   }
 });
+
+test('최종장 요청서: 항목마다 맞는 조합이 모두 통과하고, 범인이 다르면 떨어진다', { skip }, async () => {
+  for (const [id, a] of Object.entries(ANS)) {
+    if (!id.startsWith('rq_')) continue;
+    for (const cards of [a.cards, ...(a.alt || [])]) assert.equal((await checkSubmission(id, a.concl, ids(cards))).full, true, `${id} ${cards}`);
+    assert.equal((await checkSubmission(id, '1', ids(a.cards))).full, false, `${id} 다른 범인`);
+  }
+});

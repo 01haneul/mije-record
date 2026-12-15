@@ -3,7 +3,7 @@ import { QUESTIONS, SUBMISSION_1, THOUGHTS } from './story.js';
 import { content } from '../engine/secure.js';
 
 // 지금 게임에 들어 있는 마지막 장. 이 장을 끝내면 체험판 엔딩이 나온다.
-export const LAST_CHAPTER = 5;
+export const LAST_CHAPTER = 6;
 
 // 열린 장들의 본문 (2장부터)
 const opened = () => {
@@ -16,6 +16,7 @@ export const ch2Content = () => chContent(2);
 export const ch3Content = () => chContent(3);
 export const ch4Content = () => chContent(4);
 export const ch5Content = () => chContent(5);
+export const ch6Content = () => chContent(6);
 
 // 열린 장들에서 그림·문서·연결을 찾는다
 export function findImage(key) { for (const c of opened()) if (c.images && c.images[key]) return c.images[key]; return null; }
@@ -48,6 +49,7 @@ export const CHAPTER_QUESTIONS = {
   3: ['q31', 'q32', 'q33', 's3'],
   4: ['q41', 'q42', 'q43', 'q44', 's4'],
   5: ['q51', 'q52', 'q53', 's5'],
+  6: [],
 };
 
 // 이 줄에서 떠오르는 생각들 (1장은 공개 데이터, 2장부터는 암호문 안)

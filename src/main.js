@@ -2,7 +2,7 @@ import './style.css';
 import { newState, load, save, clearSave, fromCode } from './engine/state.js';
 import { createDirector } from './engine/director.js';
 import { createUI } from './ui/ui.js';
-import { registerFlow, registerChapter2, registerChapter3, registerChapter4, registerChapter5 } from './data/flow.js';
+import { registerFlow, registerChapter2, registerChapter3, registerChapter4, registerChapter5, registerChapter6 } from './data/flow.js';
 import { LAST_CHAPTER } from './data/registry.js';
 import { unlock } from './engine/secure.js';
 import { setupNative } from './native.js';
@@ -25,6 +25,7 @@ function boot(s, saved) {
   registerChapter3(director);
   registerChapter4(director);
   registerChapter5(director);
+  registerChapter6(director);
   ui.hasSave = saved;
 
   ui.onStart = (name) => {
@@ -54,6 +55,7 @@ function boot(s, saved) {
       persist();
       setTimeout(() => ui.toast('업데이트로 1장 결론을 한 번 더 제출해야 2장이 열려요'), 800);
     }
+    if (s.flags.ending) { ui.show({ view: 'home' }); ui.ending(s.flags.ending); return; }
     if (s.flags.demoDone) { ui.show({ view: 'home' }); ui.demoEnd(); return; }
     ui.show(s.flags.unlocked ? { view: 'home' } : { view: s.flags.phoneOn ? 'lock' : 'blank' });
     director.emit({ type: 'start' });

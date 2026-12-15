@@ -1,6 +1,8 @@
 // 프롤로그 + 1장 진행 규칙. 시나리오 시트의 트리거 칸을 코드로 옮긴 것.
 import { FLOOD_SMS } from './story.js';
-import { T, ch2Content, ch3Content, ch4Content, ch5Content } from './registry.js';
+import { T, ch2Content, ch3Content, ch4Content, ch5Content, ch6Content } from './registry.js';
+import { checkSubmission } from '../engine/secure.js';
+import { hiddenCount } from '../ui/request.js';
 import { toCode } from '../engine/state.js';
 
 const has = (s, id) => !!s.cards[id];
@@ -947,7 +949,7 @@ export function registerChapter5(d) {
           c.sms('unknown', T('5-057'), '11/20 21:06', '5-057');
           await c.wait(2500);
           st.flags.badEnd5 = true;
-          c.ui.badEnd({ title: '침묵', text: T('5-bad'), snapshot: st.flags.preDeal });
+          c.ui.badEnd({ title: 'ENDING 1 · 증거를 지운 사람', text: T('5-bad'), snapshot: st.flags.preDeal });
           return;
         }
       }
@@ -995,6 +997,183 @@ export function registerChapter5(d) {
       await c.narrate([T('5-075'), T('5-077')]);
       c.ui.teaser = ch5Content().teaser;
       await c.chapterEnd({ chapter: 5, title: ch5Content().title, question: T('5-endq') });
+    },
+  });
+}
+
+// ─────────────── 최종장 · 재수사 요청서 ───────────────
+// 5장 결론으로만 열리는 암호문(ch6) 안의 대사를 쓴다. 엔딩은 다섯 개.
+export function registerChapter6(d) {
+  const on6 = (s) => s.chapter === 6 && !!ch6Content();
+  const O = (id) => ch6Content().texts[id];
+  const talk = (pairs) => pairs.map(([who, text]) => ({ who, text }));
+
+  d.register({
+    id: 'f_start',
+    when: (s) => on6(s),
+    async run(c) {
+      c.clock('11/21 07:00');
+      await c.chapterTitle({ kicker: 'FINAL', title: '재수사 요청서', sub: '28년 동안 아무도 묻지 않은 일.' });
+      await c.narrate(T('6-001'), { scene: 'morning' });
+      await c.wait(1200);
+      c.chat('sister', { id: '6-002', time: '11/21 07:40', from: '서지현', text: T('6-002') });
+      await c.wait(1500);
+      c.flag('requestOn');
+      await c.narrate(T('6-003'));
+    },
+  });
+
+  // 요청서를 처음 연 뒤: 그날의 나 (선택)
+  d.register({
+    id: 'f_box',
+    when: (s) => on6(s) && s.flags.requestOpened,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 600);
+      c.ui.closeModal && c.ui.closeModal();
+      await c.narrate([T('6-004'), T('6-005')]);
+      c.flag('boxOn');
+      const pick = await c.choice(T('6-005q'), O('6-005o'));
+      if (pick === 0) c.ui.imageViewer('me1998');
+      else c.ui.toast('상자는 사진첩 \'엄마가 보낸 상자\'에서 열어 볼 수 있다.');
+    },
+  });
+  d.register({
+    id: 'f_wrist',
+    when: (s) => on6(s) && s.flags.img_me1998,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 1500);
+      await c.narrate(T('6-007'));
+      c.flag('pickOn');
+    },
+  });
+  // '나'를 찾으면: 1998년 회상
+  d.register({
+    id: 'f_found',
+    when: (s) => on6(s) && s.flags.H4,
+    async run(c) {
+      await c.narrate(T('6-010'));
+      await c.narrate(O('6-flash'), { style: 'flashback' });
+      c.clock('11/21 09:30');
+      await c.narrate(T('6-020'));
+      if (c.state.flags.H2) await c.narrate(T('6-025'));
+    },
+  });
+  // 지워진 줄: '저장됨' 폴더
+  d.register({ id: 'f_saved', quiet: true, when: (s) => on6(s) && (s.flags.H3 || s.flags.H4) && s.fired.f_start, run: async (c) => { c.flag('savedHint'); await c.narrate(T('6-021')); } });
+  d.register({
+    id: 'f_h2',
+    when: (s) => on6(s) && s.flags.img_statement,
+    async run(c) {
+      c.flag('H2');
+      await c.wait(c.ui.fast ? 50 : 1500);
+      await c.narrate(T('6-024'));
+      if (c.state.flags.H4) await c.narrate(T('6-025'));
+    },
+  });
+
+  // 요청서를 들고 경찰서로 (기회 3번이라 여러 번 돈다)
+  d.register({
+    id: 'f_go',
+    repeat: true,
+    when: (s) => on6(s) && s.request && s.request.ready && !s.flags.ending,
+    async run(c) {
+      const st = c.state;
+      const R = st.request;
+      R.ready = false;
+      const W = (ms) => c.wait(c.ui.fast ? 60 : ms);
+      if (!st.flags.wentPolice) {
+        st.flags.wentPolice = true;
+        await c.narrate(T('6-032'));
+        await c.timeskip('11/21 13:30', 'police');
+        const gone = st.flags.relayDeleted;
+        c.sms('unknown', T(gone ? '6-033a' : '6-033'), '11/21 13:30', gone ? '6-033a' : '6-033');
+        await W(900);
+        const o = O('6-034o');
+        const pick = await c.choice('답장', o, { thread: 'unknown' });
+        if (pick === 0) {
+          c.reply('unknown', o[0].replace(/"/g, ''), '11/21 13:31');
+          await W(1500);
+          c.sms('unknown', T('6-035'), '11/21 13:33', '6-035');
+          await W(1200);
+        }
+        c.clock('11/21 14:05');
+        await c.dialogue('경찰서 · 이준호 형사', talk(O('6-police')));
+      } else {
+        await c.dialogue('경찰서 · 이준호 형사', [{ who: '이준호', text: '다시 정리해 오셨네요. 보죠.' }]);
+      }
+      // 범인 정민석: 다른 칸과 상관없이 잘못된 체포
+      if (R.culprit === 1) {
+        await c.dialogue('경찰서 · 이준호 형사', [{ who: '이준호', text: T('6-040') }]);
+        await c.timeskip('11/28 09:00', 'morning');
+        await c.narrate(T('6-041'));
+        c.sms('unknown', T('6-042'), '11/28 22:00', '6-042');
+        await W(2500);
+        c.ui.ending(2, T('6-042'));
+        return;
+      }
+      // 범인 칸에 윤재혁이 오면, 판정 전에 한 번: 선배의 이름
+      if (R.culprit === 0 && !st.flags.seniorSeen) {
+        st.flags.seniorSeen = true;
+        await c.dialogue('경찰서 · 이준호 형사', talk(O('6-senior')));
+        await c.narrate(T('6-053'));
+        await c.dialogue('경찰서', talk(O('6-senior2')));
+      }
+      R.tries += 1;
+      R.locked = true;
+      let ok = true;
+      for (const S of ch6Content().request.sections) {
+        const r = await checkSubmission(S.id, R.culprit, R.cards[S.id]);
+        if (!r.full) ok = false;
+      }
+      c.state.wrongCount[6] = (c.state.wrongCount[6] || 0) + (ok ? 0 : 1);
+      if (!ok) {
+        if (R.tries >= 3) {
+          await c.dialogue('경찰서 · 이준호 형사', [{ who: '이준호', text: T('6-046') }]);
+          c.sms('unknown', T('6-047'), '11/21 23:00', '6-047');
+          await W(2000);
+          await c.narrate(T('6-048'));
+          c.ui.ending(5, T('6-048'));
+          return;
+        }
+        await c.dialogue('경찰서 · 이준호 형사', [{ who: '이준호', text: T('6-043') }]);
+        await c.narrate(`제출 기회 ${3 - R.tries}/3. 범인 항목은 더 바꿀 수 없다.`);
+        await W(1500);
+        c.sms('unknown', T('6-045'), '11/21 15:10', '6-045');
+        return;
+      }
+      // 수리
+      await c.narrate(T('6-056'));
+      await c.timeskip('11/21 23:41', 'night');
+      c.sms('unknown', T('6-057'), '11/21 23:41', '6-057');
+      await W(2200);
+      if (hiddenCount(st) < 4) {
+        c.sms('unknown', T('6-058'), '11/21 23:43', '6-058');
+        await W(1500);
+        await c.narrate(T(st.flags.H4 ? '6-059b' : '6-059'));
+        await c.timeskip('11/24 09:00', 'morning');
+        await c.narrate([T('6-060'), T('6-061')]);
+        c.ui.ending(4, T('6-061'));
+        return;
+      }
+      // 트루 엔딩: 숨은 진실 넷을 모두 찾았을 때
+      c.sms('unknown', T('6-062'), '11/21 23:43', '6-062');
+      await W(1500);
+      const o = O('6-063o');
+      const pick = await c.choice('답장', o, { thread: 'unknown' });
+      if (pick === 0) {
+        c.reply('unknown', T('6-063r'), '11/21 23:44');
+        await W(1800);
+        await c.narrate([T('6-064'), T('6-065')]);
+      } else {
+        await c.narrate([T('6-066'), T('6-067')]);
+      }
+      await c.timeskip('11/24 09:00', 'morning');
+      await c.narrate(T('6-060'));
+      c.chat('lee', { id: '6-069', time: '11/24 18:10', from: '이준호', text: T('6-069') });
+      await W(2000);
+      await c.narrate(T('6-070'));
+      c.ui.afterCredits = () => c.ui.banner('모르는 번호', T('6-071'), () => {});
+      c.ui.ending(3, T('6-070'));
     },
   });
 }

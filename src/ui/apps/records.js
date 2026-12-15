@@ -1,7 +1,7 @@
 // 파일(2004 수사기록 사본)과 사진첩
 import { h, art, svgSrc } from '../h.js';
 import { FILES } from '../../data/story.js';
-import { ch2Content, ch3Content, ch4Content, findDoc, findImage } from '../../data/registry.js';
+import { ch2Content, ch3Content, ch4Content, ch6Content, findDoc, findImage } from '../../data/registry.js';
 import { checkAnswer } from '../../engine/secure.js';
 import { photoSrc } from '../photos2004.js';
 import { icon } from '../art.js';
@@ -251,7 +251,13 @@ export function photos(ui, state, arg) {
   });
   [...(c3 ? [] : ['2011_숫자엽서']), ...(al.a2018.open ? [] : ['2018_구지환']), ...(al.news.open ? [] : ['취재 기록'])].forEach((n) => albums.append(h('button', { class: 'album locked', onclick: () => ui.toast('아직 열 수 없는 앨범이다.') },
     h('span', { class: 'album-cover empty' }, h('span', { class: 'mini-lock' }, art(icon.lock))), h('b', { text: n }), h('small', { text: '잠김' }))));
-  const extra = al.hidden.visible ? h('div', { class: 'album-extra' }, h('small', { text: '기타' }),
-    h('button', { class: 'row-item', onclick: () => ui.push('photos', 'alb:hidden') }, art(icon.lock, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '숨김' }), h('p', { text: state.flags.hiddenOpen ? '2장' : '잠김 · 기기 비밀번호 필요' })))) : null;
+  const c6 = state.chapter === 6 && ch6Content();
+  const extraRows = [
+    al.hidden.visible ? h('button', { class: 'row-item', onclick: () => ui.push('photos', 'alb:hidden') }, art(icon.lock, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '숨김' }), h('p', { text: state.flags.hiddenOpen ? '2장' : '잠김 · 기기 비밀번호 필요' }))) : null,
+    // 최종장: 진우가 저장해 둔 사진 한 장 (민석이 보냈다가 지운 것)
+    c6 ? h('button', { class: 'row-item saved-row', onclick: () => ui.imageViewer('statement') }, art(icon.folder, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '저장됨' }), h('p', { text: '1장 · 2026.10.25' }))) : null,
+    c6 && state.flags.boxOn ? h('button', { class: 'row-item box-row', onclick: () => ui.imageViewer('me1998') }, art(icon.folder, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '엄마가 보낸 상자' }), h('p', { text: '1998년 여름' }))) : null,
+  ].filter(Boolean);
+  const extra = extraRows.length ? h('div', { class: 'album-extra' }, h('small', { text: '기타' }), ...extraRows) : null;
   return h('div', { class: 'app photos-app' }, largeHead(ui, '앨범'), h('div', { class: 'list scroll' }, albums, extra));
 }

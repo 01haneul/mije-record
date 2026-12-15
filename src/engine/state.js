@@ -32,6 +32,7 @@ export function newState() {
     photosSeen: {},
     thoughts: {},
     qSeen: {},
+    request: {},
   };
 }
 

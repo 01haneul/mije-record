@@ -13,7 +13,7 @@ export function boot(ui, state) {
   return h('div', { class: 'boot' },
     wallImg('wall-img boot-bg'),
     h('div', { class: 'boot-inner' },
-      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '체험판 · 프롤로그 ~ 5장' })),
+      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '프롤로그 ~ 최종장' })),
       h('div', { class: 'boot-actions' },
         ...(ui.hasSave
           ? [h('button', { class: 'primary', text: '이어하기', onclick: () => ui.onContinue() }),
@@ -26,7 +26,7 @@ export function boot(ui, state) {
         h('button', { class: 'link', text: '설정', onclick: () => ui.gameMenu() }),
         h('i', { text: '·' }),
         h('button', { class: 'link', text: '만든 사람', onclick: () => ui.credits() })),
-      h('p', { class: 'proto', text: '체험판 v0.8 · 약 2시간 · 이어폰을 권장합니다' })),
+      h('p', { class: 'proto', text: 'v1.0 · 약 2시간 30분 · 이어폰을 권장합니다' })),
   );
 }
 

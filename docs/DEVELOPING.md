@@ -22,7 +22,8 @@ src/
     clues.js            길게 눌러 카드 저장, 짧게 눌러 생각 떠올리기
     scenes.js           독백, 통화 화면, 장면 대화, 선택지
     puzzles.js          물음 알림, 답하기 창, 장 끝 결론 제출
-    chapter.js          장 끝, 장 시작 타이틀, 체험판 끝, 만든 사람
+    chapter.js          장 끝, 장 시작 타이틀, 배드 엔딩, 만든 사람
+    request.js          최종장: 재수사 요청서, 단체사진에서 나 찾기, 엔딩 화면, 엔딩 앨범
     menu.js             폰 바깥 게임 메뉴 (설정, 게임 방법)
     viewers.js          사진 확대, 2004년 앨범 뷰어
     apps.js             앱 라우터
@@ -35,7 +36,7 @@ scripts/
   verify-build.mjs      빌드 결과에 2장 원문·정답이 섞였는지 검사, 섞였으면 빌드 실패
 tests/
   unit/                 node --test: 정답 판정, 저장 코드 방어, 진행기
-  e2e/                  Playwright: 프롤로그부터 체험판 끝까지 플레이
+  e2e/                  Playwright: 프롤로그부터 진짜 엔딩까지 플레이
 ```
 
 `ui/` 모듈은 모두 `install○○(k)` 꼴입니다. `ui.js`가 겹치는 창 관리 도구(`exclusive`, `openOverlay`, `closeModal` 등)를 `k`에 담아 넘기고, 각 모듈은 `ui`에 기능을 붙입니다.
