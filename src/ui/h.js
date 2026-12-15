@@ -29,3 +29,10 @@ export function art(markup, cls = '') {
   el.innerHTML = markup;
   return el;
 }
+
+// 장 본문 속 SVG 그림을 <img src>로 (같은 그림은 한 번만 인코딩)
+const svgCache = new Map();
+export function svgSrc(svg) {
+  if (!svgCache.has(svg)) svgCache.set(svg, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  return svgCache.get(svg);
+}

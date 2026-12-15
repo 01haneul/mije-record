@@ -1,6 +1,6 @@
 // 프롤로그 + 1장 진행 규칙. 시나리오 시트의 트리거 칸을 코드로 옮긴 것.
 import { FLOOD_SMS } from './story.js';
-import { T, ch2Content, ch3Content } from './registry.js';
+import { T, ch2Content, ch3Content, ch4Content } from './registry.js';
 
 const has = (s, id) => !!s.cards[id];
 const solved = (s, q) => s.questions[q]?.state === 'solved';
@@ -582,6 +582,197 @@ export function registerChapter3(d) {
       await c.wait(1200);
       c.ui.teaser = ch3Content().teaser;
       await c.chapterEnd({ chapter: 3, title: ch3Content().title, question: T('3-endq') });
+    },
+  });
+}
+
+// ─────────────── 4장 · 우산 쓴 남자 ───────────────
+// 3장 결론으로만 열리는 암호문(ch4) 안의 대사를 쓴다.
+export function registerChapter4(d) {
+  const on4 = (s) => s.chapter === 4 && !!ch4Content();
+  const O = (id) => ch4Content().texts[id];
+  // 정체불명의 문자에 답하기: 동조/경계가 쌓인다 (③ 답하지 않기는 몇 분 뒤에 한 통 더 온다)
+  async function answerUnknown(c, optsId, replies, time, replyTime) {
+    const o = O(optsId);
+    const pick = await c.choice('답장', o, { thread: 'unknown' });
+    c.stat(replies.stats[pick]);
+    if (pick < 2) c.reply('unknown', o[pick], time);
+    else await c.wait(c.ui.fast ? 100 : 3000);
+    await c.wait(1300);
+    c.sms('unknown', T(replies.ids[pick]), replyTime, replies.ids[pick]);
+    return pick;
+  }
+
+  d.register({
+    id: 'c4_start',
+    when: (s) => on4(s),
+    async run(c) {
+      c.clock('11/19 06:50');
+      await c.chapterTitle({ kicker: 'CHAPTER 4', title: '우산 쓴 남자', sub: '2018년 여름, 비 오는 밤.' });
+      await c.narrate(T('4-001'), { scene: 'morning' });
+      await c.timeskip('11/19 08:47', 'morning');
+      c.sms('unknown', T('4-002'), '11/19 08:47', '4-002');
+      await c.wait(1200);
+      await c.narrate(T('4-003'));
+      await answerUnknown(c, '4-004o', { stats: ['dong', 'kyung', 'kyung'], ids: ['4-005', '4-006', '4-007'] }, '11/19 08:48', '11/19 08:50');
+      await c.wait(900);
+      c.flag('ch4Files');
+      await c.narrate(T('4-008'));
+      c.open('files', 'f2018');
+    },
+  });
+
+  // 진우의 메모를 읽으면 CCTV 앨범이 열린다
+  d.register({ id: 'c4_album', when: (s) => on4(s) && s.flags.art_memo4, run: async (c) => { c.flag('album2018'); c.unlock('photos'); await c.narrate(T('4-012')); } });
+  d.register({ id: 'c4_q41', quiet: true, when: (s) => on4(s) && s.flags.img_cctv1 && s.flags.img_cctv2, run: async (c) => c.openQuestion('q41') });
+  d.register({ id: 'c4_stare', when: (s) => on4(s) && s.flags.stare_cctv2, run: async (c) => c.sms('unknown', T('4-016'), '11/19 12:41', '4-016') });
+
+  // CCTV로 말할 수 있는 것을 고르면 '취재 기록' 앨범이 열린다
+  d.register({ id: 'c4_news', when: (s) => on4(s) && solved(s, 'q41'), run: async (c) => { c.flag('albumNews'); await c.narrate(T('4-017')); } });
+  d.register({ id: 'c4_exifTip', quiet: true, when: (s) => on4(s) && s.flags.img_parking && !s.flags.exif_parking, run: async (c) => c.narrate(T('4-019')) });
+  d.register({
+    id: 'c4_exif',
+    when: (s) => on4(s) && s.flags.exif_parking,
+    async run(c) {
+      c.sms('unknown', T('4-020'), '11/19 12:55', '4-020');
+      await c.wait(1500);
+      await c.narrate(T('4-021'));
+    },
+  });
+  d.register({ id: 'c4_q42', quiet: true, when: (s) => on4(s) && s.fired.c4_exif, run: async (c) => c.openQuestion('q42') });
+
+  // 민석의 해명
+  d.register({
+    id: 'c4_minseok',
+    when: (s) => on4(s) && solved(s, 'q42'),
+    async run(c) {
+      const msg = (id, time, text) => c.chat('minseok', { id, time, from: '정민석', text: text || T(id) });
+      const W = (ms) => c.wait(c.ui.fast ? 60 : ms);
+      await W(2000);
+      c.clock('11/19 20:30');
+      msg('4-023', '11/19 20:30'); await W(1400);
+      msg('4-024', '11/19 20:30'); await W(1800);
+      msg('4-025', '11/19 20:31'); await W(2200);
+      msg('4-026', '11/19 20:32'); await W(900);
+      c.open('messenger', 'minseok');
+      const o = O('4-027o');
+      const pick = await c.choice(T('4-027'), o);
+      c.chat('minseok', { id: '4-027s', time: '11/19 20:33', from: '서진우', text: o[pick] });
+      await W(1800);
+      if (pick === 1) { msg('4-028', '11/19 20:34'); await W(1600); }
+      msg('4-029', '11/19 20:35'); await W(2000);
+      msg('4-030', '11/19 20:36'); await W(2000);
+      msg('4-031', '11/19 20:37'); await W(1200);
+      msg('4-032', '11/19 20:37'); await W(2200);
+      c.chat('minseok', { id: '4-033', time: '11/19 20:40', from: '정민석', text: T('4-033'), img: 'cert' });
+      await W(1500);
+      await c.narrate(T('4-034'));
+      await W(2000);
+      c.sms('unknown', T('4-035'), '11/19 20:52', '4-035');
+      c.flag('minseok4');
+    },
+  });
+
+  // 녹음 앱: 지환 어머니 인터뷰
+  d.register({ id: 'c4_voice', quiet: true, when: (s) => on4(s) && s.flags.minseok4, run: async (c) => { c.unlock('voice'); await c.narrate(T('4-036')); } });
+  d.register({ id: 'c4_story', when: (s) => on4(s) && s.flags.img_story, run: async (c) => c.narrate(T('4-041')) });
+  d.register({
+    id: 'c4_jaemin',
+    when: (s) => on4(s) && s.flags.heardJaemin,
+    async run(c) {
+      await c.wait(1500);
+      c.sms('unknown', T('4-045'), '11/19 21:31', '4-045');
+      await c.wait(1200);
+      await c.narrate(T('4-046'));
+    },
+  });
+  d.register({ id: 'c4_hidden', when: (s) => on4(s) && s.flags.rec_r2, run: async (c) => { c.flag('hiddenSeen'); await c.narrate([T('4-052'), T('4-053')]); } });
+  d.register({
+    id: 'c4_group',
+    when: (s) => on4(s) && s.flags.img_group,
+    async run(c) {
+      c.sms('unknown', T('4-055'), '11/19 21:44', '4-055');
+      await c.wait(1300);
+      await c.narrate([T('4-056'), T('4-057')]);
+    },
+  });
+  d.register({ id: 'c4_q43', quiet: true, when: (s) => on4(s) && s.flags.img_groupBack, run: async (c) => c.openQuestion('q43') });
+
+  // 시계 찬 아이의 이름으로 복구 폴더가 열린다
+  d.register({ id: 'c4_rec', when: (s) => on4(s) && solved(s, 'q43'), run: async (c) => { c.flag('recVisible'); await c.narrate(T('4-060')); } });
+  d.register({
+    id: 'c4_tape',
+    when: (s) => on4(s) && s.flags.img_img13,
+    async run(c) {
+      c.clock('11/19 23:20');
+      c.sms('unknown', T('4-066'), '11/19 23:20', '4-066');
+      await c.wait(1200);
+      const o = O('4-067o');
+      const pick = await c.choice('답장', o, { thread: 'unknown' });
+      if (pick < 2) c.reply('unknown', o[pick], '11/19 23:21');
+      c.stat(pick === 1 ? 'dong' : 'kyung');
+      await c.wait(pick === 2 ? (c.ui.fast ? 100 : 3000) : 1300);
+      const id = ['4-068', '4-069', '4-070'][pick];
+      c.sms('unknown', T(id), pick === 2 ? '11/19 23:24' : '11/19 23:22', id);
+      await c.wait(1500);
+      await c.narrate([T('4-071'), T('4-072')]);
+    },
+  });
+  d.register({ id: 'c4_q44', quiet: true, when: (s) => on4(s) && s.fired.c4_tape, run: async (c) => c.openQuestion('q44') });
+
+  // 숨은 진실 (선택): 복구 폴더 앞쪽 사진, 녹음 목록 맨 아래
+  d.register({ id: 'c4_h1', when: (s) => on4(s) && (s.flags.img_old1 || s.flags.img_old2 || s.flags.img_old3), run: async (c) => { c.flag('H1'); await c.narrate(T('4-078')); } });
+  d.register({ id: 'c4_h3', when: (s) => on4(s) && s.flags.heardShout, run: async (c) => { c.flag('H3'); await c.narrate(T('4-080')); } });
+
+  d.register({ id: 'c4_label', quiet: true, when: (s) => on4(s) && solved(s, 'q44'), run: async (c) => c.narrate(T('4-074')) });
+
+  d.register({
+    id: 'c4_ready',
+    when: (s) => on4(s) && ['q41', 'q42', 'q43', 'q44'].every((q) => solved(s, q)),
+    async run(c) {
+      await c.wait(1200);
+      await c.narrate([T('4-081'), T('4-082'), T('4-083'), T('4-084')]);
+      c.state.submissions.s4 = c.state.submissions.s4 || { tries: 0, passed: false };
+      await c.narrate(T('4-ready'));
+    },
+  });
+  d.register({ id: 'c4_pass', when: (s) => on4(s) && s.submissions.s4 && s.submissions.s4.passed, run: async (c) => c.narrate([T('4-091'), T('4-092'), T('4-093')]) });
+
+  // 한밤의 전화
+  d.register({
+    id: 'c4_night',
+    when: (s) => on4(s) && s.fired.c4_pass,
+    async run(c) {
+      await c.timeskip('11/20 02:13', 'night');
+      const pick = await c.choice(T('4-094q'), O('4-094o'));
+      if (pick === 0) await c.dialogue('통화 중 · 발신자 정보 없음', [{ who: '발신자 정보 없음', text: T('4-095') }]);
+      await c.wait(1500);
+      c.sms('unknown', T('4-096'), '11/20 02:15', '4-096');
+      await c.wait(1600);
+      c.sms('unknown', T('4-097'), '11/20 02:15', '4-097');
+      await c.wait(2200);
+      c.sms('unknown', T('4-098'), '11/20 02:17', '4-098');
+      await c.wait(900);
+      const o = O('4-099o');
+      const p2 = await c.choice('답장', o, { thread: 'unknown' });
+      if (p2 < 2) c.reply('unknown', o[p2], '11/20 02:18');
+      c.stat(p2 === 0 ? 'dong' : 'kyung');
+      await c.wait(p2 === 2 ? (c.ui.fast ? 100 : 3000) : 1300);
+      const id = ['4-100', '4-101', '4-102'][p2];
+      c.sms('unknown', T(id), p2 === 2 ? '11/20 02:21' : '11/20 02:19', id);
+      await c.wait(1800);
+      await c.narrate(T('4-102a'));
+    },
+  });
+
+  d.register({
+    id: 'c4_end',
+    when: (s) => on4(s) && s.fired.c4_night,
+    async run(c) {
+      await c.wait(1200);
+      await c.narrate(T('4-104'));
+      c.ui.teaser = ch4Content().teaser;
+      await c.chapterEnd({ chapter: 4, title: ch4Content().title, question: T('4-endq') });
     },
   });
 }

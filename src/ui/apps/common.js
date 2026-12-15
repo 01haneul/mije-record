@@ -13,6 +13,7 @@ export const APP_META = {
   photos: { name: '사진' },
   board: { name: '추리 보드' },
   map: { name: '지도' },
+  voice: { name: '녹음' },
 };
 
 export const YEAR = 2026;

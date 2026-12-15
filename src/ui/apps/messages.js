@@ -2,7 +2,8 @@
 import { h, art } from '../h.js';
 import { CONTACTS, CHATS, CHAT_ORDER } from '../../data/story.js';
 import { photo, icon } from '../art.js';
-import { ch3Content } from '../../data/registry.js';
+import { ch3Content, findImage } from '../../data/registry.js';
+import { svgSrc } from '../h.js';
 import { savable, avatar, head, largeHead, dayLabel, ampm } from './common.js';
 
 // ── 문자 ──
@@ -92,9 +93,9 @@ export function messenger(ui, state, chatId) {
     const label = me ? `서진우 → ${c.name} · ${mm.time}` : `${mm.from} · ${mm.time}`;
     const bubble = h('div', savable(mm.id, label, mm.text, { class: `bubble ${mm.deleted ? 'deleted' : ''} ${mm.photo || mm.file || mm.img ? 'media' : ''}` }));
     if (mm.img) {
-      const im = ch3Content() && ch3Content().images[mm.img];
+      const im = findImage(mm.img);
       const cap = mm.text.replace(/^\[사진\]\s*/, '');
-      if (im) bubble.append(h('button', { class: 'photo-thumb', 'aria-label': '사진 크게 보기', onclick: (e) => { e.stopPropagation(); ui.imageViewer(mm.img); } }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(im.svg)}`, alt: im.title })));
+      if (im) bubble.append(h('button', { class: 'photo-thumb', 'aria-label': '사진 크게 보기', onclick: (e) => { e.stopPropagation(); ui.imageViewer(mm.img); } }, h('img', { src: svgSrc(im.svg), alt: im.title })));
       if (cap) bubble.append(h('span', { class: 'cap-text', text: cap }));
     } else if (mm.photo) {
       const cap = mm.text.replace(/^\[사진\]\s*/, '');

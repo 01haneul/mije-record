@@ -145,7 +145,8 @@ export function installScenes(k) {
 
   // 선택지: 통화 중이면 통화 화면 위에, 문자 답장이면 키보드 추천어로, 그 밖엔 생각으로
   ui.choice = (prompt, options, opts = {}) => exclusive(() => new Promise((resolve) => {
-    if (opts.thread) ui.open('sms', opts.thread);
+    // 문자 답장은 문자 앱에서: 사진 뷰어 같은 창이 떠 있으면 닫고 넘어간다
+    if (opts.thread) { k.closeModal(); ui.open('sms', opts.thread); }
     const pick = (idx) => { closeOverlay(); resolve(idx); };
     const btns = options.map((o, idx) => h('button', { class: 'choice-btn', onclick: () => { sfx.key(); pick(idx); } }, h('span', { text: o })));
     if (opts.thread) {

@@ -4,6 +4,7 @@ import { getQuestion } from '../../data/registry.js';
 import { icon } from '../art.js';
 import { sfx } from '../sound.js';
 import { LINKS } from '../../data/story.js';
+import { findLink } from '../../data/registry.js';
 import { hash } from './common.js';
 
 // ── 추리 보드: 코르크판, 압정, 빨간 실 ──
@@ -95,7 +96,7 @@ export function board(ui, state) {
 async function link(ui, state, pair) {
   const key = [...pair].sort().join('|');
   ui._boardSel.clear();
-  const def = LINKS[key];
+  const def = LINKS[key] || findLink(key);
   if (!def || state.links.some((l) => l.key === key)) {
     const tutorial = !state.links.some((l) => l.key === 'P-011|P-019');
     ui.toast(def ? '이미 이은 카드예요.'
@@ -104,7 +105,9 @@ async function link(ui, state, pair) {
     ui.refresh();
     return;
   }
-  // 프롤로그 튜토리얼: 맞힐 때까지 자세한 피드백, 확인 횟수 차감 없음
+  // 손글씨처럼 두 그림을 나란히 놓고 보는 연결
+  if (def.compare) await ui.compare(def.compare);
+  // 맞힐 때까지 자세한 피드백, 확인 횟수 차감 없음
   for (;;) {
     const pick = await ui.choice(def.prompt, def.options);
     if (pick === def.answer) {

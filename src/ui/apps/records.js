@@ -1,7 +1,8 @@
 // 파일(2004 수사기록 사본)과 사진첩
-import { h, art } from '../h.js';
+import { h, art, svgSrc } from '../h.js';
 import { FILES } from '../../data/story.js';
-import { ch2Content, ch3Content } from '../../data/registry.js';
+import { ch2Content, ch3Content, ch4Content, findDoc, findImage } from '../../data/registry.js';
+import { checkAnswer } from '../../engine/secure.js';
 import { photoSrc } from '../photos2004.js';
 import { icon } from '../art.js';
 import { savable, head, largeHead } from './common.js';
@@ -10,8 +11,11 @@ import { savable, head, largeHead } from './common.js';
 export function files(ui, state, arg) {
   if (arg === 'doc') return caseDoc(ui, state);
   const open2011 = state.flags.ch3Files && ch3Content();
-  if (arg && arg.startsWith('art:') && open2011) return article(ui, state, arg.slice(4));
+  const open2018 = state.flags.ch4Files && ch4Content();
+  if (arg && arg.startsWith('art:') && findDoc(arg.slice(4))) return article(ui, state, arg.slice(4));
   if (arg === 'f2011' && open2011) return folder2011(ui, state);
+  if (arg === 'f2018' && open2018) return folder2018(ui, state);
+  if (arg === 'f1028' && open2018 && state.flags.recVisible) return folder1028(ui, state);
   const open2004 = state.flags.ch2Files && ch2Content();
   if (arg === 'f2004' && open2004) {
     const c = ch2Content();
@@ -25,12 +29,17 @@ export function files(ui, state, arg) {
   }
   const grid = h('div', { class: 'file-grid' });
   FILES.same.items.forEach((f) => {
-    const unlocked = (f.id === '2004' && open2004) || (f.id === '2011' && open2011);
-    const count = f.id === '2004' ? '2개 항목' : `${state.flags.ch3Scrap ? 5 : 4}개 항목`;
+    const unlocked = (f.id === '2004' && open2004) || (f.id === '2011' && open2011) || (f.id === '2018' && open2018);
+    const count = { 2004: '2개 항목', 2011: `${state.flags.ch3Scrap ? 5 : 4}개 항목`, 2018: '3개 항목' }[f.id];
     grid.append(h('button', { class: 'file-item', onclick: () => (unlocked ? ui.push('files', `f${f.id}`) : ui.toast(f.locked)) },
       h('span', { class: 'folder' }, art(icon.folder), unlocked ? null : h('span', { class: 'mini-lock' }, art(icon.lock))),
       h('b', { text: f.name }), h('small', { text: unlocked ? count : '잠김' })));
   });
+  if (open2018 && state.flags.recVisible) {
+    grid.append(h('button', { class: 'file-item', onclick: () => ui.push('files', 'f1028') },
+      h('span', { class: 'folder' }, art(icon.folder), state.flags.rec4 ? null : h('span', { class: 'mini-lock' }, art(icon.lock))),
+      h('b', { text: '복구_1028' }), h('small', { text: state.flags.rec4 ? '7개 항목' : '잠김' })));
+  }
   return h('div', { class: 'app files-app' },
     largeHead(ui, '파일'),
     h('div', { class: 'list scroll' },
@@ -45,7 +54,7 @@ function folder2011(ui, state) {
   const row = (title, sub, onclick, read, locked) => h('button', { class: `row-item file-row ${locked ? 'locked' : ''}`, onclick },
     art(locked ? icon.lock : icon.pdf, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: title }), h('p', { text: sub })), read ? h('small', { class: 'read-mark', text: '읽음' }) : null);
   const img = (key, title, sub) => h('button', { class: 'row-item file-row', onclick: () => ui.imageViewer(key) },
-    h('span', { class: 'fr-thumb' }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(c.images[key].svg)}`, alt: '' })),
+    h('span', { class: 'fr-thumb' }, h('img', { src: svgSrc(c.images[key].svg), alt: '' })),
     h('div', { class: 'ri-main' }, h('b', { text: title }), h('p', { text: sub })), state.flags[`img_${key}`] ? h('small', { class: 'read-mark', text: '봄' }) : null);
   return h('div', { class: 'app files-app' },
     head(ui, '2011_숫자엽서', '같은 사람'),
@@ -59,17 +68,66 @@ function folder2011(ui, state) {
         : row('1998 스크랩', '잠김 · 진우의 노트: "엽서를 풀면 열어 볼 것"', () => ui.toast('아직 열 수 없다. 엽서의 숫자가 먼저다.'), false, true)));
 }
 
+// 2018_구지환 폴더: 실종 전단, 기사, 진우의 메모
+function folder2018(ui, state) {
+  const row = (id, title, sub) => h('button', { class: 'row-item file-row', onclick: () => ui.push('files', `art:${id}`) },
+    art(icon.pdf, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: title }), h('p', { text: sub })), state.flags[`art_${id}`] ? h('small', { class: 'read-mark', text: '읽음' }) : null);
+  return h('div', { class: 'app files-app' },
+    head(ui, '2018_구지환', '같은 사람'),
+    h('div', { class: 'list scroll' },
+      row('flyer', '실종전단.jpg', '사람을 찾습니다 · 구지환 가족'),
+      row('a2018', '기사_2018.08.24.pdf', findDoc('a2018').title),
+      row('memo4', '메모_지환 씨 CCTV', '진우의 메모 · 9/20'),
+      state.flags.album2018 ? h('button', { class: 'row-item file-row', onclick: () => ui.open('photos', 'alb:a2018') },
+        h('span', { class: 'fr-thumb' }, h('img', { src: svgSrc(findImage('cctv1').svg), alt: '' })), h('div', { class: 'ri-main' }, h('b', { text: 'CCTV 캡처 2장' }), h('p', { text: '사진첩 앨범 2018_구지환에서 열기' }))) : null));
+}
+
+// 복구_1028: 진우가 잠가 둔 폴더. 힌트는 '시계 찬 아이' (이름은 해시로만 판정)
+function folder1028(ui, state) {
+  if (!state.flags.rec4) {
+    const inp = h('input', { class: 'map-in', placeholder: '폴더 비밀번호', 'aria-label': '폴더 비밀번호' });
+    const msg = h('p', { class: 'lock-msg' });
+    const go = async () => {
+      const v = inp.value.replace(/\s+/g, '').replace(/^윤(?=..$)/, '');
+      if (v && await checkAnswer('rec4', v)) { state.flags.rec4 = true; ui.change({ type: 'rec4' }); return; }
+      msg.textContent = '열리지 않는다. 진우의 힌트는 사람이었다. 시계를 찬 그 아이.';
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    return h('div', { class: 'app files-app' },
+      head(ui, '복구_1028', '잠긴 폴더'),
+      h('div', { class: 'list scroll folder-lock' },
+        art(icon.lock, 'fl-ico'), h('b', { text: '이 폴더는 잠겨 있습니다' }), h('p', { class: 'fl-hint', text: '진우가 남긴 힌트: 시계 찬 아이' }),
+        inp, h('button', { class: 'primary', text: '열기', onclick: go }), msg));
+  }
+  const img = (key, sub) => {
+    const im = findImage(key);
+    return h('button', { class: 'row-item file-row', onclick: () => ui.imageViewer(key) },
+      h('span', { class: 'fr-thumb' }, h('img', { src: svgSrc(im.svg), alt: '' })),
+      h('div', { class: 'ri-main' }, h('b', { text: im.title }), h('p', { text: sub })), state.flags[`img_${key}`] ? h('small', { class: 'read-mark', text: '봄' }) : null);
+  };
+  return h('div', { class: 'app files-app' },
+    head(ui, '복구_1028', 'USB에서 복구한 파일'),
+    h('div', { class: 'list scroll' },
+      h('button', { class: 'row-item file-row', onclick: () => ui.push('files', 'art:rec1') },
+        art(icon.pdf, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '메모_복구 기록' }), h('p', { text: '진우의 메모 · 10/28' })), state.flags.art_rec1 ? h('small', { class: 'read-mark', text: '읽음' }) : null),
+      img('usb', 'USB 사진'),
+      img('img12', '복구된 사진'),
+      img('img13', '복구된 사진'),
+      h('p', { class: 'ph-foot', text: '아래는 같은 폴더의 앞쪽 사진들 (IMG_0001~0011)' }),
+      img('old1', '복구된 사진'), img('old2', '복구된 사진'), img('old3', '복구된 사진')));
+}
+
 // 신문 기사 스크랩: 오려 붙인 신문 지면처럼. 문단마다 길게 눌러 카드로 저장
 function article(ui, state, id) {
-  const a = ch3Content().articles[id];
-  if (!a) return files(ui, state, 'f2011');
+  const a = findDoc(id);
+  if (!a) return files(ui, state);
   if (!state.flags[`art_${id}`]) queueMicrotask(() => { state.flags[`art_${id}`] = true; ui.change({ type: 'article', id }); });
   const label = `${a.paper} ${a.date}`;
   return h('div', { class: 'app doc-app' },
-    head(ui, `기사_${a.date}.pdf`, `${a.paper} 스크랩`),
+    head(ui, a.kind === 'memo' ? `메모_${a.title}` : a.kind === 'flyer' ? '실종전단.jpg' : `기사_${a.date}.pdf`, a.kind === 'memo' ? '진우의 메모' : `${a.paper} 스크랩`),
     h('div', { class: 'doc scroll' },
-      h('article', { class: 'paper news' },
-        h('div', { class: 'news-mast' }, h('b', { text: a.paper }), h('small', { text: `${a.date} · 사회` })),
+      h('article', { class: `paper news ${a.kind || ''}` },
+        h('div', { class: 'news-mast' }, h('b', { text: a.paper }), h('small', { text: a.kind ? a.date : `${a.date} · 사회` })),
         h('h1', { class: 'news-title', text: a.title }),
         ...a.paras.map((p) => h('p', savable(p.id, label, p.text, { class: 'doc-p news-p' }), p.text)),
         h('p', { class: 'paper-end', text: '— 스크랩 끝 —' }))));
@@ -128,7 +186,40 @@ export function caseDoc(ui, state) {
 }
 
 // ── 사진 ──
+// 4장 앨범들: 열리는 조건과 사진 목록
+const ALBUMS = (state) => ({
+  a2018: { title: '2018_구지환', sub: 'CCTV 캡처 · 2018.08.17', open: !!(state.flags.album2018 && ch4Content()), keys: ['cctv1', 'cctv2'] },
+  news: { title: '취재 기록', sub: '진우가 취재하며 남긴 사진', open: !!(state.flags.albumNews && ch4Content()), keys: ['parking', ...(state.flags.storyShot ? ['story'] : [])] },
+  hidden: { title: '숨김', sub: '1998. 7. 25 서하 캠프', visible: !!(state.flags.hiddenSeen && ch4Content()), open: !!state.flags.hiddenOpen, keys: ['group', 'groupBack'] },
+});
+
+function album(ui, state, id) {
+  const a = ALBUMS(state)[id];
+  if (!a || !(a.open || a.visible)) return photos(ui, state);
+  if (id === 'hidden' && !state.flags.hiddenOpen) {
+    // 숨김 앨범: 기기 비밀번호(잠금 화면과 같은 번호)
+    const inp = h('input', { class: 'map-in pin-in', inputmode: 'numeric', maxlength: '4', placeholder: '● ● ● ●', 'aria-label': '기기 비밀번호' });
+    const msg = h('p', { class: 'lock-msg' });
+    const go = async () => {
+      if (await checkAnswer('pin', inp.value.trim())) { state.flags.hiddenOpen = true; ui.change({ type: 'hidden' }); return; }
+      msg.textContent = '비밀번호가 틀렸습니다.';
+      inp.value = '';
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    return h('div', { class: 'app photos-app' }, head(ui, '숨김', '기타'),
+      h('div', { class: 'list scroll folder-lock' }, art(icon.lock, 'fl-ico'), h('b', { text: '기기 비밀번호를 입력하세요' }), inp, h('button', { class: 'primary', text: '확인', onclick: go }), msg));
+  }
+  const grid = h('div', { class: 'ph-grid wide' });
+  a.keys.forEach((k) => {
+    const im = findImage(k);
+    grid.append(h('button', { class: `ph-cell ${state.flags[`img_${k}`] ? 'seen' : ''}`, 'aria-label': im.title, onclick: () => ui.imageViewer(k) },
+      h('img', { src: svgSrc(im.svg), alt: '', loading: 'lazy' })));
+  });
+  return h('div', { class: 'app photos-app' }, head(ui, a.title, a.sub), h('div', { class: 'list scroll' }, grid, h('p', { class: 'ph-foot', text: '사진을 누르면 크게 볼 수 있어요.' })));
+}
+
 export function photos(ui, state, arg) {
+  if (arg && arg.startsWith('alb:')) return album(ui, state, arg.slice(4));
   const c = ch2Content();
   const has2004 = state.apps.photos && c;
   if (arg === '2004' && has2004) {
@@ -150,9 +241,17 @@ export function photos(ui, state, arg) {
   const c3 = state.flags.ch3Files && ch3Content();
   if (c3) {
     albums.append(h('button', { class: 'album', onclick: () => ui.imageViewer('front') },
-      h('span', { class: 'album-cover' }, h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(c3.images.front.svg)}`, alt: '' })), h('b', { text: '2011_숫자엽서' }), h('small', { text: '2' })));
+      h('span', { class: 'album-cover' }, h('img', { src: svgSrc(c3.images.front.svg), alt: '' })), h('b', { text: '2011_숫자엽서' }), h('small', { text: '2' })));
   }
-  [...(c3 ? [] : ['2011_숫자엽서']), '2018_구지환', '취재 기록'].forEach((n) => albums.append(h('button', { class: 'album locked', onclick: () => ui.toast('아직 열 수 없는 앨범이다.') },
+  const al = ALBUMS(state);
+  ['a2018', 'news'].forEach((id) => {
+    const a = al[id];
+    if (a.open) albums.append(h('button', { class: 'album', onclick: () => ui.push('photos', `alb:${id}`) },
+      h('span', { class: 'album-cover' }, h('img', { src: svgSrc(findImage(a.keys[0]).svg), alt: '' })), h('b', { text: a.title }), h('small', { text: a.keys.length })));
+  });
+  [...(c3 ? [] : ['2011_숫자엽서']), ...(al.a2018.open ? [] : ['2018_구지환']), ...(al.news.open ? [] : ['취재 기록'])].forEach((n) => albums.append(h('button', { class: 'album locked', onclick: () => ui.toast('아직 열 수 없는 앨범이다.') },
     h('span', { class: 'album-cover empty' }, h('span', { class: 'mini-lock' }, art(icon.lock))), h('b', { text: n }), h('small', { text: '잠김' }))));
-  return h('div', { class: 'app photos-app' }, largeHead(ui, '앨범'), h('div', { class: 'list scroll' }, albums));
+  const extra = al.hidden.visible ? h('div', { class: 'album-extra' }, h('small', { text: '기타' }),
+    h('button', { class: 'row-item', onclick: () => ui.push('photos', 'alb:hidden') }, art(icon.lock, 'fr-ico'), h('div', { class: 'ri-main' }, h('b', { text: '숨김' }), h('p', { text: state.flags.hiddenOpen ? '2장' : '잠김 · 기기 비밀번호 필요' })))) : null;
+  return h('div', { class: 'app photos-app' }, largeHead(ui, '앨범'), h('div', { class: 'list scroll' }, albums, extra));
 }

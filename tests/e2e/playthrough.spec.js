@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { loadAnswers } from './answers.js';
+import { writeFileSync } from 'node:fs';
 
 const ANS = loadAnswers();
 const URL = process.env.E2E_URL || `${pathToFileURL(resolve('dist-single/index.html')).href}?fast`;
@@ -13,7 +14,7 @@ const ids = (s) => s.split(',').map((x) => x.trim());
 
 test.skip(!ANS, '정답 파일(content/answers.json 또는 MIJE_ANSWERS)이 없어 건너뜀');
 
-test('프롤로그 → 1장 → 2장 → 체험판 끝, 다시 열면 이어하기', async ({ page }) => {
+test('프롤로그부터 마지막 장까지 플레이, 다시 열면 이어하기', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
@@ -256,6 +257,105 @@ test('프롤로그 → 1장 → 2장 → 체험판 끝, 다시 열면 이어하�
 
   await submit('s3');
   await drain([0]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+  await page.locator('.chapter-end .primary').click();
+
+  // ── 4장 (3장 결론으로만 열리는 암호문) ──
+  if (process.env.SNAP) writeFileSync(process.env.SNAP, await page.evaluate(() => JSON.stringify(localStorage)));
+  const openApp = async (name) => { await home(); await page.locator('.icon', { hasText: name }).click(); await page.waitForTimeout(150); };
+  const view = async (sel, save = false) => {
+    await page.locator(sel).first().click();
+    await page.waitForTimeout(300);
+    await drain([], 600);
+    if (save) await page.locator('.pv-bar').getByText('카드로 저장').click({ timeout: 5000 });
+    await drain([], 600);
+    if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+    await page.waitForTimeout(200);
+  };
+  await drain([0]);
+  await expect.poll(() => st('flags.ch4Files')).toBe(true);
+  await openApp('파일');
+  await page.locator('.file-item', { hasText: '2018' }).click();
+  for (const name of ['실종전단', '기사_2018', '메모_지환']) {
+    await page.locator('.file-row', { hasText: name }).click();
+    await page.waitForTimeout(250);
+    await drain([], 600);
+    await page.locator('header .back').first().click();
+  }
+  await drain([], 1500);
+  await openApp('사진');
+  await page.locator('.album', { hasText: '2018_구지환' }).click();
+  await view('.ph-cell >> nth=0');
+  await view('.ph-cell >> nth=1');
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([], 1500);
+  expect(await st('flags.albumNews')).toBe(true);
+
+  await openApp('사진');
+  await page.locator('.album', { hasText: '취재 기록' }).click();
+  await page.locator('.ph-cell').first().click();
+  await drain([], 800);
+  await page.getByText('ⓘ 사진 정보').click();
+  await drain([], 1200);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([1], 3000);
+  expect(await st('flags.minseok4')).toBe(true);
+  // 1장 K가 보낸 스크랩 사진(시계)을 카드로
+  await openApp('메신저');
+  await page.locator('.row-item', { hasText: '제보자 K' }).click();
+  await saveIfHere(ids(ANS.s4.cards));
+  await drain([], 1500);
+
+  // 녹음: (1) → (2) → (끝)
+  for (const title of ['(1)', '(2)', '(끝)']) {
+    await openApp('녹음');
+    await page.locator('.rec-row', { hasText: title }).click();
+    await page.getByRole('button', { name: /재생/ }).click();
+    await expect.poll(() => page.locator('.rec-play').innerText(), { timeout: 20000 }).toContain('다시 듣기');
+    await drain([], 800);
+    await saveIfHere(ids(ANS.s4.cards));
+    await drain([], 1500);
+  }
+  await shot(page, '12-recording');
+  expect(await st('flags.hiddenSeen')).toBe(true);
+
+  // 숨김 앨범: 기기 비밀번호
+  await openApp('사진');
+  await page.locator('.album-extra .row-item').click();
+  await page.fill('.pin-in', ANS.pin.padStart(4, '0'));
+  await page.getByRole('button', { name: '확인' }).click();
+  await view('.ph-cell >> nth=0', true);
+  await view('.ph-cell >> nth=1');
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([], 1500);
+  expect(await st('flags.recVisible')).toBe(true);
+
+  // 복구 폴더: 시계 찬 아이의 이름
+  await openApp('파일');
+  await page.locator('.file-item', { hasText: '복구_1028' }).click();
+  await page.fill('.folder-lock .map-in', `윤${ANS.rec4}`);
+  await page.getByRole('button', { name: '열기' }).click();
+  await view('.file-row:has-text("USB")', true);
+  await page.locator('.file-row', { hasText: 'IMG_0013' }).click();
+  await page.waitForTimeout(300);
+  await drain([1], 2500);
+  // 답장하느라 문자 앱으로 넘어갔으니, 복구 폴더로 돌아와 다시 열어 카드로 저장
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await openApp('파일');
+  await page.locator('.file-item', { hasText: '복구_1028' }).click();
+  await view('.file-row:has-text("IMG_0013")', true);
+  await view('.file-row:has-text("IMG_0001")');
+  await drain([], 1500);
+  expect(await st('flags.H1')).toBe(true);
+  await solveOpenQuestions();
+  await drain([], 3000);
+
+  await submit('s4');
+  await drain([0, 0]);
   await expect(page.locator('.chapter-end')).toBeVisible();
   await page.locator('.chapter-end .primary').click();
   await expect(page.locator('.demo-end')).toBeVisible();

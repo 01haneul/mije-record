@@ -8,3 +8,4 @@ dist-app
 content/
 test-results/
 playwright-report/
+tests/e2e/*.quick.spec.js

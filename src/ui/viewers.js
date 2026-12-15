@@ -1,6 +1,6 @@
 // 사진 보기: 메신저 사진 확대, 2004년 앨범 사진 뷰어(확대·이동·자국 찾기)
-import { h, clear, art } from './h.js';
-import { T, ch2Content, chContent } from '../data/registry.js';
+import { h, clear, art, svgSrc } from './h.js';
+import { T, ch2Content, findImage } from '../data/registry.js';
 import { photo } from './art.js';
 import { photoSrc, MARK14 } from './photos2004.js';
 import { sfx } from './sound.js';
@@ -75,10 +75,20 @@ export function installViewers(k) {
     requestAnimationFrame(zm.apply);
   };
 
+  // ── 나란히 보기: 그림 두 장을 위아래로 (추리 보드에서 카드 연결) ──
+  ui.compare = (keys) => new Promise((resolve) => {
+    const ims = keys.map(findImage).filter(Boolean);
+    const box = h('div', { class: 'viewer pv compare' },
+      h('div', { class: 'viewer-top' }, h('span'), h('div', { class: 'pv-title' }, h('b', { text: '나란히 보기' }), h('small', { text: '두 카드를 겹쳐 놓았다' })), h('span')),
+      ...ims.map((im) => h('figure', { class: 'cmp-fig' }, h('img', { src: svgSrc(im.svg), alt: im.title }), h('figcaption', { text: im.title }))),
+      h('div', { class: 'q-actions' }, h('button', { class: 'primary', text: '살펴봤다', onclick: () => { closeModal(); resolve(); } })));
+    clear(modal).append(box);
+    modal.classList.add('on', 'dark');
+  });
+
   // ── 장 본문 속 그림(엽서, 통장 등) 뷰어: 같은 확대·이동, 카드로 저장 ──
-  ui.imageViewer = (key, { chapter = 3 } = {}) => {
-    const c = chContent(chapter);
-    const im = c && c.images && c.images[key];
+  ui.imageViewer = (key) => {
+    const im = findImage(key);
     if (!im) return;
     const img = h('img', { class: 'pv-img', src: svgSrc(im.svg), alt: im.title, draggable: 'false' });
     const stage = h('div', { class: 'pv-stage' }, img);
@@ -88,16 +98,24 @@ export function installViewers(k) {
     const card = () => (im.cardSolved && state.flags.map3 ? im.cardSolved : im.card);
     if (!state.flags[`img_${key}`]) { state.flags[`img_${key}`] = true; ui.change({ type: 'image', key }); }
     if (im.voice) setTimeout(() => voice.classList.add('on'), ui.fast ? 0 : 700);
+    // 오래 들여다보면 그 사람이 알아챈다
+    let stareTimer = null;
+    if (im.stare) stareTimer = setTimeout(() => { if (!state.flags[`stare_${key}`]) { state.flags[`stare_${key}`] = true; ui.change({ type: 'stare', key }); } }, ui.fast ? 200 : im.stare * 1000);
+    // 사진 정보(EXIF): 언제, 어디서, 어떤 기기로
+    const info = im.exif ? h('button', { class: 'ghost small', text: 'ⓘ 사진 정보', onclick: () => {
+      voice.textContent = im.exif; voice.classList.add('on', 'exif');
+      if (!state.flags[`exif_${key}`]) { state.flags[`exif_${key}`] = true; ui.change({ type: 'exif', key }); }
+    } }) : h('span');
     const box = h('div', { class: 'viewer pv' },
       h('div', { class: 'viewer-top' },
-        h('button', { class: 'viewer-x', 'aria-label': '닫기', text: '×', onclick: closeModal }),
+        h('button', { class: 'viewer-x', 'aria-label': '닫기', text: '×', onclick: () => { clearTimeout(stareTimer); closeModal(); } }),
         h('div', { class: 'pv-title' }, h('b', { text: im.title }), h('small', { text: im.sub || '' })),
         level),
       h('div', { class: 'viewer-stage' }, stage),
       h('p', { class: 'viewer-tip', text: '탭하면 확대 (×2 → ×4), 확대한 채로 끌어서 이동' }),
       voice,
       h('div', { class: 'pv-bar' },
-        h('span'),
+        info,
         im.card ? h('button', { class: 'ghost small', text: '카드로 저장', onclick: () => { const cd = card(); ui.saveCard({ cardId: cd.id, cardLabel: cd.label, cardText: cd.text }); } }) : h('span'),
         h('span')));
     clear(modal).append(box);
@@ -106,11 +124,6 @@ export function installViewers(k) {
   };
 }
 
-const svgCache = new Map();
-const svgSrc = (svg) => {
-  if (!svgCache.has(svg)) svgCache.set(svg, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-  return svgCache.get(svg);
-};
 
 // 탭하면 그 자리를 중심으로 ×2 → ×4 → 원래대로, 확대한 채 끌어서 이동
 function zoomable(stage, img, level, onApply) {

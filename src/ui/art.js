@@ -242,6 +242,7 @@ export const icon = {
   more: I('<circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/>'),
   search: I('<circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
   plus: I('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+  play: I('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
   send: I('<path d="M4 12l16-8-6 16-2.5-6.5z" fill="currentColor"/>'),
   mic: I('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'),
   mute: I('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M4 4l16 16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'),
@@ -258,6 +259,7 @@ export const icon = {
 
 // 앱 아이콘 (그라데이션 배경 + 흰 그림)
 export const appIcon = {
+  voice: I('<rect x="3" y="3" width="18" height="18" rx="5" fill="#1e1e22"/><g fill="#ff4b4b"><rect x="6" y="10" width="1.8" height="4" rx=".9"/><rect x="9" y="7.5" width="1.8" height="9" rx=".9"/><rect x="12" y="5.5" width="1.8" height="13" rx=".9"/><rect x="15" y="8.5" width="1.8" height="7" rx=".9"/><rect x="18" y="10.5" width="1.6" height="3" rx=".8"/></g>'),
   map: I('<path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z" fill="#eef3e6"/><path d="M9 4.5v13M15 6.5v13" stroke="#b9c7ad" stroke-width="1"/><path d="M4 12c3-1 5 1 8 0s5-2 8-1" stroke="#6fa3d8" stroke-width="1.4" fill="none"/><path d="M15.5 6.2c-1.7 0-3 1.3-3 3 0 2.2 3 5.3 3 5.3s3-3.1 3-5.3c0-1.7-1.3-3-3-3z" fill="#e8505b"/><circle cx="15.5" cy="9.2" r="1.1" fill="#fff"/>'),
   sms: I('<path d="M12 5C7 5 3.5 8 3.5 11.6c0 2 1.1 3.8 2.9 5L5.6 20l3.6-2c.9.2 1.8.3 2.8.3 5 0 8.5-3 8.5-6.7S17 5 12 5z" fill="#fff"/>'),
   messenger: I('<path d="M12 4.5c-4.9 0-8.5 3-8.5 6.8 0 2.4 1.5 4.5 3.9 5.7l-.8 3 3.4-2.2c.6.1 1.3.2 2 .2 4.9 0 8.5-3 8.5-6.7S16.9 4.5 12 4.5z" fill="#2a2210"/><circle cx="8.3" cy="11.3" r="1.2" fill="#f2c84b"/><circle cx="12" cy="11.3" r="1.2" fill="#f2c84b"/><circle cx="15.7" cy="11.3" r="1.2" fill="#f2c84b"/>'),

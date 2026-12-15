@@ -814,3 +814,40 @@ html.native-app .wall-img { transform: scale(1.06); }
 .map-foot { font-size: 11px; color: #9aa1aa; text-align: center; margin-top: 12px; }
 .ico-map { background: linear-gradient(#f7f9f4, #e4ebdc); }
 .ico-map .art-wrap { width: 40px; height: 40px; }
+
+/* ── 4장: 앨범, 잠긴 폴더, 녹음, 나란히 보기 ── */
+.ph-grid.wide { grid-template-columns: repeat(2, 1fr); }
+.ph-grid.wide .ph-cell { aspect-ratio: 10 / 7; }
+.album-extra { margin-top: 18px; }
+.album-extra > small { display: block; font-size: 12px; color: #8b8f96; margin: 0 4px 6px; letter-spacing: .06em; }
+.folder-lock { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 28px; text-align: center; }
+.folder-lock .fl-ico { width: 44px; height: 44px; opacity: .7; }
+.folder-lock b { font-size: 17px; }
+.fl-hint { margin: 0; color: #c27a2a; font-size: 14px; }
+.folder-lock .map-in { width: 100%; max-width: 260px; text-align: center; }
+.folder-lock .pin-in { letter-spacing: .5em; font-size: 20px; }
+.lock-msg { min-height: 1.4em; margin: 0; color: #d3544a; font-size: 13px; word-break: keep-all; }
+.viewer-cap.exif { font-family: ui-monospace, monospace; font-size: 13px; color: #9fd0ff; }
+.voice-app { background: #0f0f12; color: #f1f1f4; }
+.rec-row .rec-dot { width: 36px; height: 36px; border-radius: 50%; background: #ff4b4b; display: grid; place-items: center; color: #fff; flex: none; }
+.rec-row .rec-dot .art-wrap { width: 16px; height: 16px; }
+.rec-player { padding: 16px 18px 10px; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.rec-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 54px; }
+.rec-wave i { width: 4px; border-radius: 2px; background: #ff4b4b; opacity: .5; }
+.rec-wave.on i { animation: wave 1s ease-in-out infinite alternate; opacity: .95; }
+@keyframes wave { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.rec-prog { height: 3px; background: #2b2b31; border-radius: 2px; overflow: hidden; }
+.rec-prog i { display: block; height: 100%; background: #ff4b4b; transition: width .4s; }
+.rec-play { align-self: center; min-width: 160px; }
+.rec-caps { flex: 1; overflow-y: auto; padding: 8px 18px 28px; display: flex; flex-direction: column; gap: 10px; }
+.rec-line { margin: 0; padding: 10px 12px; border-radius: 12px; background: #1c1c22; font-size: 14.5px; line-height: 1.6; word-break: keep-all; animation: rise .4s both; }
+.rec-line small { display: block; font-size: 11px; color: #ff8d8d; margin-bottom: 2px; }
+.rec-empty { color: #777; font-size: 13px; text-align: center; margin-top: 20px; }
+.ico-voice { background: #1e1e22; }
+.ico-voice .art-wrap { width: 44px; height: 44px; }
+.pv.compare { overflow-y: auto; }
+.cmp-fig { margin: 10px 16px; }
+.cmp-fig img { width: 100%; border-radius: 10px; display: block; }
+.cmp-fig figcaption { color: #bbb; font-size: 12px; margin-top: 4px; text-align: center; }
+.paper.news.memo { background: #fffdf4; }
+.paper.news.flyer .news-title { font-size: 26px; text-align: center; color: #b3261e; }
