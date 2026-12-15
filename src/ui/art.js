@@ -240,6 +240,7 @@ export const icon = {
   torch: I('<path d="M8 2h8v4l-2 4v11a2 2 0 0 1-4 0V10L8 6z" fill="currentColor"/>'),
   camera: I('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="currentColor"/><circle cx="12" cy="13.5" r="4" fill="#000" opacity=".55"/>'),
   more: I('<circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/>'),
+  call: I('<path d="M7 4.5c.5-.5 1.3-.5 1.7.1l1.4 2.1c.4.6.3 1.3-.2 1.8l-.9.8c.8 1.7 2.1 3 3.8 3.8l.8-.9c.5-.5 1.2-.6 1.8-.2l2.1 1.4c.6.4.6 1.2.1 1.7l-1.2 1.2c-.8.8-2 1-3 .5-3.4-1.6-6.1-4.3-7.7-7.7-.5-1-.3-2.2.5-3z" fill="currentColor"/>'),
   search: I('<circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
   plus: I('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
   play: I('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),
@@ -259,6 +260,9 @@ export const icon = {
 
 // 앱 아이콘 (그라데이션 배경 + 흰 그림)
 export const appIcon = {
+  phone: I('<rect x="3" y="3" width="18" height="18" rx="5" fill="#34c759"/><path d="M8.6 6.8c.4-.4 1-.4 1.3.1l1 1.6c.3.5.2 1-.2 1.4l-.7.6c.6 1.3 1.6 2.3 2.9 2.9l.6-.7c.4-.4.9-.5 1.4-.2l1.6 1c.5.3.5.9.1 1.3l-.9.9c-.6.6-1.5.8-2.3.4-2.6-1.2-4.7-3.3-5.9-5.9-.4-.8-.2-1.7.4-2.3z" fill="#fff"/>'),
+  browser: I('<rect x="3" y="3" width="18" height="18" rx="5" fill="#fff"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#2f80ed" stroke-width="1.6"/><path d="M5.5 12h13M12 5.5c2 2.2 2 10.8 0 13M12 5.5c-2 2.2-2 10.8 0 13" stroke="#2f80ed" stroke-width="1.2" fill="none"/>'),
+  settings: I('<rect x="3" y="3" width="18" height="18" rx="5" fill="#8e8e93"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="2.2 1.6"/><circle cx="12" cy="12" r="2.2" fill="#fff"/>'),
   voice: I('<rect x="3" y="3" width="18" height="18" rx="5" fill="#1e1e22"/><g fill="#ff4b4b"><rect x="6" y="10" width="1.8" height="4" rx=".9"/><rect x="9" y="7.5" width="1.8" height="9" rx=".9"/><rect x="12" y="5.5" width="1.8" height="13" rx=".9"/><rect x="15" y="8.5" width="1.8" height="7" rx=".9"/><rect x="18" y="10.5" width="1.6" height="3" rx=".8"/></g>'),
   map: I('<path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z" fill="#eef3e6"/><path d="M9 4.5v13M15 6.5v13" stroke="#b9c7ad" stroke-width="1"/><path d="M4 12c3-1 5 1 8 0s5-2 8-1" stroke="#6fa3d8" stroke-width="1.4" fill="none"/><path d="M15.5 6.2c-1.7 0-3 1.3-3 3 0 2.2 3 5.3 3 5.3s3-3.1 3-5.3c0-1.7-1.3-3-3-3z" fill="#e8505b"/><circle cx="15.5" cy="9.2" r="1.1" fill="#fff"/>'),
   sms: I('<path d="M12 5C7 5 3.5 8 3.5 11.6c0 2 1.1 3.8 2.9 5L5.6 20l3.6-2c.9.2 1.8.3 2.8.3 5 0 8.5-3 8.5-6.7S17 5 12 5z" fill="#fff"/>'),

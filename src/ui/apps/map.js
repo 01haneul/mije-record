@@ -1,6 +1,6 @@
 // 지도: 좌표(위도·경도)로 장소를 찾는다. 정답 좌표는 코드에 없고 해시로만 판정한다.
 import { h } from '../h.js';
-import { T } from '../../data/registry.js';
+import { T, ch5Content } from '../../data/registry.js';
 import { checkAnswer } from '../../engine/secure.js';
 import { sfx } from '../sound.js';
 import { largeHead } from './common.js';
@@ -38,7 +38,29 @@ ${pinSvg}
 </svg>`;
 }
 
-export function map(ui, state) {
+// 5장: 길찾기 (출발·도착을 글자로 넣는다)
+function routeView(ui, state) {
+  const R = ch5Content().route;
+  const from = h('input', { class: 'map-in', placeholder: '출발', 'aria-label': '출발' });
+  const to = h('input', { class: 'map-in', placeholder: '도착', 'aria-label': '도착' });
+  const result = h('div', { class: 'map-result' });
+  if (state.flags.route5) {
+    result.append(h('b', { text: R.result }), h('small', { text: R.detail }),
+      h('button', { class: 'ghost small', text: '카드로 저장', onclick: () => ui.saveCard({ cardId: R.card.id, cardLabel: R.card.label, cardText: R.card.text }) }));
+  }
+  const go = () => {
+    const f = from.value; const t = to.value;
+    if (R.from.some((k) => f.includes(k)) && R.to.some((k) => t.includes(k))) { state.flags.route5 = true; ui.change({ type: 'route' }); return; }
+    result.replaceChildren(h('p', { text: '경로를 찾을 수 없어요. 출발은 전시장, 도착은 그 다리.' }));
+  };
+  return [h('div', { class: 'map-search' }, h('div', { class: 'map-fields col' }, from, to), h('button', { class: 'primary', text: '길찾기', onclick: go })), result];
+}
+
+export function map(ui, state, arg) {
+  const tabs = state.flags.routeOn && ch5Content() ? h('div', { class: 'seg' },
+    h('button', { class: arg === 'route' ? '' : 'on', text: '좌표', onclick: () => ui.open('map') }),
+    h('button', { class: arg === 'route' ? 'on' : '', text: '길찾기', onclick: () => ui.open('map', 'route') })) : null;
+  if (arg === 'route' && tabs) return h('div', { class: 'app map-app' }, largeHead(ui, '지도'), h('div', { class: 'list scroll' }, tabs, ...routeView(ui, state)));
   const lat = h('input', { class: 'map-in', inputmode: 'decimal', placeholder: '위도 예) 37.5665', 'aria-label': '위도' });
   const lng = h('input', { class: 'map-in', inputmode: 'decimal', placeholder: '경도 예) 126.9780', 'aria-label': '경도' });
   const solved = !!state.flags.map3;
@@ -78,6 +100,6 @@ export function map(ui, state) {
     h('button', { class: 'primary', text: '좌표로 찾기', onclick: go }));
   return h('div', { class: 'app map-app' },
     largeHead(ui, '지도'),
-    h('div', { class: 'list scroll' }, form, view, result,
+    h('div', { class: 'list scroll' }, tabs, form, view, result,
       h('p', { class: 'map-foot', text: '© 지도 데이터 · 좌표는 소수점 넷째 자리까지 찾을 수 있어요' })));
 }

@@ -8,6 +8,7 @@ import { files, photos } from './apps/records.js';
 import { board } from './apps/board.js';
 import { map } from './apps/map.js';
 import { voice } from './apps/voice.js';
+import { settings, phone, browser } from './apps/extra5.js';
 
 export { APP_META };
 
@@ -19,7 +20,7 @@ export function renderApp(ui, state, route) {
     case 'lock': return lock(ui, state);
     case 'home': return home(ui, state);
     case 'app': {
-      const fn = { sms, messenger, memo, files, board, photos, map, voice }[route.app];
+      const fn = { sms, messenger, memo, files, board, photos, map, voice, settings, phone, browser }[route.app];
       return fn ? fn(ui, state, route.arg) : home(ui, state);
     }
     default: return home(ui, state);

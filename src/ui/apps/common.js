@@ -14,6 +14,9 @@ export const APP_META = {
   board: { name: '추리 보드' },
   map: { name: '지도' },
   voice: { name: '녹음' },
+  phone: { name: '전화' },
+  browser: { name: '인터넷' },
+  settings: { name: '설정' },
 };
 
 export const YEAR = 2026;

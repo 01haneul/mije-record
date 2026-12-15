@@ -33,7 +33,9 @@ test('프롤로그부터 마지막 장까지 플레이, 다시 열면 이어하�
       await page.waitForTimeout(150);
       if (await page.locator('.overlay.on .chapter-end, .overlay.on .demo-end').count()) return;
       const choice = page.locator('.overlay.on .choice-btn');
-      if (await choice.count()) { await choice.nth(queue.length ? queue.shift() : 0).click(); quiet = 0; continue; }
+      // 5장 제한 시간 선택은 따로 지정이 없으면 '지우지 않아'
+      const timed = await page.locator('.overlay.on.timer-mode').count();
+      if (await choice.count()) { await choice.nth(timed ? 1 : (queue.length ? queue.shift() : 0)).click(); quiet = 0; continue; }
       const next = page.locator('.overlay.on .narr-btn');
       if (await next.count()) { await next.click(); quiet = 0; continue; }
       quiet += 150;
@@ -356,6 +358,63 @@ test('프롤로그부터 마지막 장까지 플레이, 다시 열면 이어하�
 
   await submit('s4');
   await drain([0, 0]);
+  await expect(page.locator('.chapter-end')).toBeVisible();
+  await page.locator('.chapter-end .primary').click();
+  await page.waitForTimeout(500);
+  // ── 5장 (4장 결론으로만 열리는 암호문) ──
+  if (process.env.SNAP5) writeFileSync(process.env.SNAP5, await page.evaluate(() => JSON.stringify(localStorage)));
+  await drain([0], 3000);
+  expect(await st('chapter')).toBe(5);
+  // 누나의 메시지(사망 추정 시각)를 카드로
+  await openApp('메신저');
+  await page.locator('.row-item', { hasText: '누나' }).click();
+  await saveIfHere(ids(ANS.s5.cards));
+  await drain([], 1500);
+  // 설정 → 포토릴레이 (그대로 둔다)
+  await openApp('설정');
+  await page.locator('.set-row', { hasText: '포토릴레이' }).click();
+  await drain([1], 3000);
+  expect(await st('flags.callLog')).toBe(true);
+  // 전화 → 11/6 녹음
+  await openApp('전화');
+  await page.locator('.row-item', { hasText: '모르는 번호' }).click();
+  await page.getByRole('button', { name: /재생/ }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /재생/ }).first().click();
+  await expect.poll(() => page.locator('.rec-play').innerText(), { timeout: 20000 }).toContain('다시 듣기');
+  await drain([], 2500);
+  await saveIfHere(ids(ANS.s5.cards));
+  await solveOpenQuestions();
+  await drain([], 3000);
+  // 부산 게시물: 사진 정보를 열고, 답장
+  await page.locator('.web-img').click();
+  await page.waitForTimeout(300);
+  await page.getByText('ⓘ 사진 정보').click();
+  await drain([1], 3000);
+  if (await page.locator('.viewer-x').count()) await page.locator('.viewer-x').click();
+  await drain([], 1500);
+  await solveOpenQuestions();
+  await drain([], 2000);
+  // 전시 공지 검색 → 길찾기
+  await openApp('인터넷');
+  await page.fill('.url-in', '○○사진전 공지');
+  await page.locator('.url-go').click();
+  await drain([], 2000);
+  expect(await st('flags.routeOn')).toBe(true);
+  await openApp('지도');
+  await page.locator('.seg button', { hasText: '길찾기' }).click();
+  await page.locator('.map-in').nth(0).fill('○○사진전 전시장');
+  await page.locator('.map-in').nth(1).fill('서하계곡 다리');
+  await page.getByRole('button', { name: '길찾기' }).last().click();
+  await drain([], 2000);
+  await solveOpenQuestions();
+  // 아홉 시의 거래: "지우지 않아."
+  await drain([], 4000);
+  await shot(page, '13-deal');
+  expect(await st('flags.c5deal')).toBe(true);
+  expect(await st('flags.badEnd5')).toBeFalsy();
+  await submit('s5');
+  await drain([]);
   await expect(page.locator('.chapter-end')).toBeVisible();
   await page.locator('.chapter-end .primary').click();
   await expect(page.locator('.demo-end')).toBeVisible();

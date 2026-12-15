@@ -1,6 +1,6 @@
 // 녹음: 진우가 남긴 인터뷰 녹음을 자막으로 재생한다. 줄마다 길게 눌러 카드로 저장
 import { h, art } from '../h.js';
-import { ch4Content } from '../../data/registry.js';
+import { ch4Content, ch5Content } from '../../data/registry.js';
 import { icon } from '../art.js';
 import { savable, head, largeHead } from './common.js';
 import { sfx } from '../sound.js';
@@ -36,10 +36,15 @@ export function voice(ui, state, arg) {
   const c = ch4Content();
   if (!c) return h('div', { class: 'app' });
   if (arg && arg.startsWith('rec:')) {
-    const rec = c.recordings.find((x) => x.id === arg.slice(4));
+    const c5 = ch5Content();
+    const rec = [...c.recordings, ...(c5 && state.flags.callLog ? [c5.call] : [])].find((x) => x.id === arg.slice(4));
     if (rec) return player(ui, state, rec);
   }
   const list = h('div', { class: 'list scroll' });
+  const c5 = ch5Content();
+  if (c5 && state.flags.callLog) list.append(h('button', { class: 'row-item rec-row', onclick: () => ui.push('voice', `rec:${c5.call.id}`) },
+    h('span', { class: 'rec-dot' }, art(icon.play)), h('div', { class: 'ri-main' }, h('b', { text: c5.call.title }), h('p', { text: `${c5.call.dur} · 통화 자동 녹음` })),
+    state.flags[`rec_${c5.call.id}`] ? h('small', { class: 'read-mark', text: '들음' }) : null));
   c.recordings.forEach((rec, i) => {
     if (i === c.recordings.length - 1) list.append(h('p', { class: 'ph-foot', text: '· · ·' }));
     list.append(h('button', { class: 'row-item rec-row', onclick: () => ui.push('voice', `rec:${rec.id}`) },

@@ -2,7 +2,7 @@ import './style.css';
 import { newState, load, save, clearSave, fromCode } from './engine/state.js';
 import { createDirector } from './engine/director.js';
 import { createUI } from './ui/ui.js';
-import { registerFlow, registerChapter2, registerChapter3, registerChapter4 } from './data/flow.js';
+import { registerFlow, registerChapter2, registerChapter3, registerChapter4, registerChapter5 } from './data/flow.js';
 import { LAST_CHAPTER } from './data/registry.js';
 import { unlock } from './engine/secure.js';
 import { setupNative } from './native.js';
@@ -24,6 +24,7 @@ function boot(s, saved) {
   registerChapter2(director);
   registerChapter3(director);
   registerChapter4(director);
+  registerChapter5(director);
   ui.hasSave = saved;
 
   ui.onStart = (name) => {

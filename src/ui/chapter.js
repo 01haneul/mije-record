@@ -3,6 +3,7 @@
 import { h, clear } from './h.js';
 import { CHAPTER_QUESTIONS, LAST_CHAPTER } from '../data/registry.js';
 import { sfx } from './sound.js';
+import { save, fromCode } from '../engine/state.js';
 
 export function installChapterScreens(k) {
   const { ui, state, persist, overlay, modal, exclusive, openOverlay, closeOverlay, closeModal } = k;
@@ -73,6 +74,20 @@ export function installChapterScreens(k) {
     sfx.stamp();
     setTimeout(done, ui.fast ? 40 : 3600);
   }).finally(() => { overlay.onclick = null; }));
+
+  // ── 배드 엔딩: 되돌아갈 지점(스냅숏)이 있으면 그 직전으로 ──
+  ui.badEnd = ({ title, text, snapshot }) => {
+    const box = h('div', { class: 'demo-end bad-end' },
+      h('div', { class: 'de-stamp bad', text: 'BAD END' }),
+      h('h2', { class: 'de-title', text: title }),
+      h('p', { class: 'de-sub', text }),
+      h('div', { class: 'q-actions col' },
+        snapshot ? h('button', { class: 'primary', text: '그 선택 직전으로 돌아가기', onclick: () => { try { save(fromCode(snapshot)); } catch { /* 되돌릴 수 없으면 타이틀로 */ } location.reload(); } }) : null,
+        h('button', { class: 'ghost', text: '타이틀로', onclick: () => location.reload() })));
+    clear(overlay).append(box);
+    overlay.className = 'overlay on full demo-mode';
+    sfx.stamp();
+  };
 
   // ── 체험판 끝 ──
   ui.demoEnd = (teaser) => {

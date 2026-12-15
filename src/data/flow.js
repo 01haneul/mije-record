@@ -1,6 +1,7 @@
 // 프롤로그 + 1장 진행 규칙. 시나리오 시트의 트리거 칸을 코드로 옮긴 것.
 import { FLOOD_SMS } from './story.js';
-import { T, ch2Content, ch3Content, ch4Content } from './registry.js';
+import { T, ch2Content, ch3Content, ch4Content, ch5Content } from './registry.js';
+import { toCode } from '../engine/state.js';
 
 const has = (s, id) => !!s.cards[id];
 const solved = (s, q) => s.questions[q]?.state === 'solved';
@@ -773,6 +774,227 @@ export function registerChapter4(d) {
       await c.narrate(T('4-104'));
       c.ui.teaser = ch4Content().teaser;
       await c.chapterEnd({ chapter: 4, title: ch4Content().title, question: T('4-endq') });
+    },
+  });
+}
+
+// ─────────────── 5장 · 11월 6일 밤 ───────────────
+// 4장 결론으로만 열리는 암호문(ch5) 안의 대사를 쓴다.
+export function registerChapter5(d) {
+  const on5 = (s) => s.chapter === 5 && !!ch5Content();
+  const O = (id) => ch5Content().texts[id];
+  const sister = (c, id, time, text, extra = {}) => c.chat('sister', { id, time, from: '서지현', text: text || T(id), ...extra });
+  const me = (c, chat, id, time, text) => c.chat(chat, { id, time, from: '서진우', text });
+
+  d.register({
+    id: 'c5_start',
+    when: (s) => on5(s),
+    async run(c) {
+      const W = (ms) => c.wait(c.ui.fast ? 60 : ms);
+      c.clock('11/20 07:10');
+      await c.chapterTitle({ kicker: 'CHAPTER 5', title: '11월 6일 밤', sub: '진우가 마지막으로 나간 밤.' });
+      await c.narrate(T('5-001'), { scene: 'morning' });
+      me(c, 'sister', '5-002', '11/20 07:15', T('5-002'));
+      c.open('messenger', 'sister');
+      await W(2600);
+      sister(c, '5-003', '11/20 07:31');
+      await W(900);
+      const pick = await c.choice(T('5-004q'), O('5-004o'));
+      me(c, 'sister', '5-004s', '11/20 07:32', O('5-004s')[pick]);
+      await W(2400);
+      sister(c, pick === 0 ? '5-005' : '5-006', '11/20 07:40');
+      await W(1600);
+      sister(c, '5-007', '11/20 07:41');
+      await W(1800);
+      const t = ch5Content().sisterC27;
+      sister(c, t.id, '11/20 07:43', t.text);
+      await W(3000);
+      c.sms('unknown', T('5-009'), '11/20 08:10', '5-009');
+      await W(1400);
+      c.unlock('settings');
+      await c.narrate(T('5-010'));
+    },
+  });
+
+  // 설정에서 포토릴레이를 찾는다
+  d.register({
+    id: 'c5_relay',
+    when: (s) => on5(s) && s.flags.relaySeen,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 900);
+      await c.narrate(T('5-012'));
+      const pick = await c.choice(T('5-013q'), O('5-013o'));
+      if (pick === 0) {
+        c.flag('relayDeleted');
+        c.stat('kyung');
+        await c.wait(1200);
+        c.sms('unknown', T('5-014'), '11/20 08:21', '5-014');
+      } else {
+        await c.narrate(T('5-015'));
+      }
+      await c.wait(900);
+      c.flag('callLog');
+      c.unlock('phone');
+      await c.narrate(T('5-016'));
+    },
+  });
+
+  // 11/6 통화 녹음을 끝까지 들으면
+  d.register({
+    id: 'c5_call',
+    when: (s) => on5(s) && s.flags.rec_rCall,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 1000);
+      await c.narrate(T('5-024'));
+      if (!c.state.flags.relayDeleted) {
+        await c.wait(1500);
+        c.sms('unknown', T('5-026'), '11/20 12:20', '5-026');
+      }
+      await c.wait(1200);
+      await c.narrate(T('5-027'));
+    },
+  });
+  d.register({ id: 'c5_q51', quiet: true, when: (s) => on5(s) && s.fired.c5_call, run: async (c) => c.openQuestion('q51') });
+
+  // 부산 알리바이
+  d.register({
+    id: 'c5_alibi',
+    when: (s) => on5(s) && s.questions.q51?.state === 'solved',
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 2000);
+      c.sms('unknown', T('5-028'), '11/20 12:41', '5-028');
+      await c.wait(1300);
+      c.sms('unknown', T('5-029'), '11/20 12:41', '5-029');
+      c.flag('browserPost');
+      c.unlock('browser');
+      await c.wait(900);
+      c.open('browser', 'post');
+    },
+  });
+  d.register({
+    id: 'c5_exif',
+    when: (s) => on5(s) && s.flags.exif_post,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 1200);
+      await c.narrate(T('5-032'));
+      c.sms('unknown', T('5-033'), '11/20 12:50', '5-033');
+      await c.wait(900);
+      const o = O('5-034o');
+      const pick = await c.choice('답장', o, { thread: 'unknown' });
+      c.stat(pick === 0 ? 'dong' : 'kyung');
+      if (pick < 2) c.reply('unknown', o[pick], '11/20 12:51');
+      await c.wait(pick === 2 ? (c.ui.fast ? 100 : 3000) : 1300);
+      const id = ['5-035', '5-036', '5-037'][pick];
+      c.sms('unknown', T(id), pick === 2 ? '11/20 12:54' : '11/20 12:52', id);
+      await c.wait(1500);
+      await c.narrate(T('5-038'));
+    },
+  });
+  d.register({ id: 'c5_q52', quiet: true, when: (s) => on5(s) && s.fired.c5_exif, run: async (c) => c.openQuestion('q52') });
+  d.register({ id: 'c5_search', when: (s) => on5(s) && s.questions.q52?.state === 'solved', run: async (c) => { c.flag('searchOn'); await c.narrate(T('5-040t')); } });
+  d.register({
+    id: 'c5_closed',
+    when: (s) => on5(s) && s.flags.searchedOfficial,
+    async run(c) {
+      await c.wait(c.ui.fast ? 50 : 1200);
+      await c.narrate(T('5-041'));
+      c.flag('routeOn');
+      await c.narrate(T('5-042t'));
+    },
+  });
+  d.register({ id: 'c5_route', when: (s) => on5(s) && s.flags.route5, run: async (c) => { await c.wait(c.ui.fast ? 50 : 800); await c.narrate(T('5-044')); } });
+  d.register({ id: 'c5_q53', quiet: true, when: (s) => on5(s) && s.fired.c5_route, run: async (c) => c.openQuestion('q53') });
+
+  // 아홉 시: 거래
+  d.register({
+    id: 'c5_deal',
+    when: (s) => on5(s) && s.questions.q53?.state === 'solved',
+    async run(c) {
+      const st = c.state;
+      await c.wait(c.ui.fast ? 50 : 1500);
+      await c.timeskip('11/20 18:00', 'night');
+      c.sms('unknown', T('5-046'), '11/20 18:00', '5-046');
+      await c.wait(c.ui.fast ? 60 : 2200);
+      sister(c, '5-047', '11/20 18:20');
+      await c.timeskip('11/20 20:48', 'night');
+      sister(c, '5-048', '11/20 20:48');
+      await c.wait(1200);
+      await c.narrate(T('5-049'));
+      // 거래 직전을 저장해 둔다: 배드 엔딩에서 여기로 돌아올 수 있게
+      const copy = JSON.parse(JSON.stringify(st));
+      delete copy.flags.preDeal;
+      st.flags.preDeal = toCode(copy);
+      c.clock('11/20 21:00');
+      c.sms('unknown', T('5-050'), '11/20 21:00', '5-050');
+      await c.wait(1500);
+      c.sms('unknown', T('5-051'), '11/20 21:00', '5-051');
+      await c.wait(1800);
+      const relayGone = st.flags.relayDeleted;
+      c.sms('unknown', T(relayGone ? '5-052a' : '5-052'), '11/20 21:01', relayGone ? '5-052a' : '5-052');
+      await c.wait(800);
+      const pick = await c.ui.timedChoice(T('5-053q'), O('5-053o'), 600);
+      let outcome = pick;
+      if (pick === 0) {
+        // 세 번 확인한다. 경계가 동조보다 높거나 같으면 마지막에서 손이 멈춘다
+        const asks = O('5-054');
+        for (let i = 0; i < 3; i++) {
+          if (i === 2 && st.stats.kyung >= st.stats.dong) { await c.narrate(T('5-055')); outcome = 1; break; }
+          const ok = await c.choice(asks[i], ['삭제', '취소']);
+          if (ok !== 0) { outcome = 1; break; }
+        }
+        if (outcome === 0) {
+          await c.narrate(T('5-056'));
+          c.sms('unknown', T('5-057'), '11/20 21:06', '5-057');
+          await c.wait(2500);
+          st.flags.badEnd5 = true;
+          c.ui.badEnd({ title: '침묵', text: T('5-bad'), snapshot: st.flags.preDeal });
+          return;
+        }
+      }
+      if (outcome === 1) {
+        c.stat('kyung');
+        c.reply('unknown', '지우지 않아.', '11/20 21:02');
+        await c.wait(1300);
+        c.sms('unknown', T('5-058'), '11/20 21:03', '5-058');
+      } else if (outcome === 2) {
+        c.stat('kyung');
+        await c.narrate(T('5-059'));
+        await c.wait(1800);
+        c.sms('unknown', T('5-060'), '11/20 21:05', '5-060');
+      } else {
+        c.sms('unknown', T('5-061'), '11/20 21:10', '5-061');
+      }
+      await c.wait(2500);
+      sister(c, '5-062', '11/20 21:11');
+      await c.wait(1500);
+      sister(c, '5-063', '11/20 21:12', null, { img: 'chrys' });
+      await c.wait(1500);
+      await c.narrate(T('5-064'));
+      await c.wait(1500);
+      await c.dialogue('통화 중 · 서지현', [{ who: '서지현', text: T('5-065') }, { who: '서지현', text: T('5-066') }]);
+      c.flag('c5deal');
+    },
+  });
+
+  d.register({
+    id: 'c5_ready',
+    when: (s) => on5(s) && s.flags.c5deal && ['q51', 'q52', 'q53'].every((q) => s.questions[q]?.state === 'solved'),
+    async run(c) {
+      c.state.submissions.s5 = c.state.submissions.s5 || { tries: 0, passed: false };
+      await c.narrate(T('5-ready'));
+    },
+  });
+  d.register({ id: 'c5_pass', when: (s) => on5(s) && s.submissions.s5 && s.submissions.s5.passed, run: async (c) => c.narrate([T('5-072'), T('5-073')]) });
+  d.register({
+    id: 'c5_end',
+    when: (s) => on5(s) && s.fired.c5_pass,
+    async run(c) {
+      await c.timeskip('11/20 23:58', 'night');
+      c.sms('unknown', T('5-074'), '11/20 23:58', '5-074');
+      await c.wait(2000);
+      await c.narrate([T('5-075'), T('5-077')]);
+      c.ui.teaser = ch5Content().teaser;
+      await c.chapterEnd({ chapter: 5, title: ch5Content().title, question: T('5-endq') });
     },
   });
 }

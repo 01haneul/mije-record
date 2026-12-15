@@ -851,3 +851,35 @@ html.native-app .wall-img { transform: scale(1.06); }
 .cmp-fig figcaption { color: #bbb; font-size: 12px; margin-top: 4px; text-align: center; }
 .paper.news.memo { background: #fffdf4; }
 .paper.news.flyer .news-title { font-size: 26px; text-align: center; color: #b3261e; }
+
+/* ── 5장: 제한 시간 선택, 설정, 전화, 인터넷, 길찾기 ── */
+.timer-mode .timer-big { font: 700 46px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #ff6b5e; letter-spacing: .04em; margin-bottom: 14px; text-align: center; font-variant-numeric: tabular-nums; animation: timerPulse 1s ease-in-out infinite; }
+@keyframes timerPulse { 50% { opacity: .55; } }
+.timer-mode .timer-note { margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.5); text-align: center; }
+.bad-end .de-title { color: #e9e3d6; }
+.bad-end .de-sub { line-height: 1.7; max-width: 300px; margin: 10px auto 26px; }
+.set-group { display: block; padding: 14px 16px 6px; font-size: 12px; color: var(--sub); letter-spacing: .02em; }
+.set-row.gone { opacity: .45; }
+.set-card { margin: 12px 14px; padding: 14px 16px; border-radius: 14px; background: var(--panel); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.set-card small { color: var(--sub); }
+.set-detail { margin: 6px 14px 10px; padding: 12px 14px; border-radius: 12px; background: var(--panel); color: var(--text); line-height: 1.6; font-size: 14px; }
+.set-detail.hand { background: #2a2618; color: #f3e6c4; font-family: var(--hand); font-size: 19px; }
+.phone-app .primary.block { display: block; width: calc(100% - 28px); margin: 6px 14px 4px; }
+.url-bar { display: flex; gap: 8px; margin: 8px 12px 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: rgba(120,120,128,.14); align-items: center; }
+.url-in { flex: 1; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; outline: none; min-width: 0; }
+.url-go { border: 0; background: transparent; width: 32px; height: 32px; display: grid; place-items: center; color: #2f80ed; }
+.url-go svg { width: 18px; height: 18px; }
+.web-page { margin: 0 12px 20px; padding: 16px; background: #fff; border-radius: 14px; color: #222; }
+.web-site { color: #2f80ed; font-weight: 600; font-size: 12px; }
+.web-page h1 { font-size: 19px; margin: 6px 0 4px; line-height: 1.35; }
+.web-meta { font-size: 12px; color: #888; margin: 0 0 12px; }
+.web-p { line-height: 1.7; margin: 0 0 12px; }
+.web-img { display: block; width: 100%; border: 0; padding: 0; background: none; text-align: left; }
+.web-img img { width: 100%; border-radius: 10px; display: block; }
+.web-img small { display: block; margin-top: 6px; color: #999; font-size: 11px; }
+.web-author, .web-notice { font-size: 12px; color: #777; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #eee; }
+.web-notice { border-top: 0; padding-top: 0; color: #9a6b00; }
+.map-fields.col { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.map-app .seg { display: flex; gap: 4px; margin: 8px 12px; padding: 3px; border-radius: 10px; background: rgba(120,120,128,.14); }
+.map-app .seg button { flex: 1; border: 0; border-radius: 8px; padding: 7px; background: transparent; font: inherit; font-size: 13px; }
+.map-app .seg button.on { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }

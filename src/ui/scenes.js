@@ -143,6 +143,20 @@ export function installScenes(k) {
     add();
   }).finally(() => { overlay.onclick = null; }));
 
+  // 제한 시간 선택지: 실제 시간으로 줄어드는 타이머. 시간이 다 되면 -1
+  ui.timedChoice = (prompt, options, seconds) => exclusive(() => new Promise((resolve) => {
+    let left = seconds;
+    const clock = h('div', { class: 'timer-big', text: '' });
+    const fmt = () => { clock.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`; };
+    fmt();
+    let done = false;
+    const finish = (idx) => { if (done) return; done = true; clearInterval(tick); closeOverlay(); resolve(idx); };
+    const step = ui.fast ? 0.1 : 1;
+    const tick = setInterval(() => { left = Math.max(0, left - (ui.fast ? 1 : 1)); fmt(); if (left <= 0) finish(-1); }, step * 1000);
+    const btns = options.map((o, idx) => h('button', { class: 'choice-btn', onclick: () => { sfx.key(); finish(idx); } }, h('span', { text: o })));
+    openOverlay('narr-mode think-mode timer-mode', h('div', { class: 'think' }, clock, h('div', { class: 'think-q', text: prompt }), ...btns, h('p', { class: 'timer-note', text: '아무것도 고르지 않으면, 시간이 끝난다.' })));
+  }));
+
   // 선택지: 통화 중이면 통화 화면 위에, 문자 답장이면 키보드 추천어로, 그 밖엔 생각으로
   ui.choice = (prompt, options, opts = {}) => exclusive(() => new Promise((resolve) => {
     // 문자 답장은 문자 앱에서: 사진 뷰어 같은 창이 떠 있으면 닫고 넘어간다

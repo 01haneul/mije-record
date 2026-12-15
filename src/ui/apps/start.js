@@ -13,7 +13,7 @@ export function boot(ui, state) {
   return h('div', { class: 'boot' },
     wallImg('wall-img boot-bg'),
     h('div', { class: 'boot-inner' },
-      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '체험판 · 프롤로그 ~ 4장' })),
+      h('div', { class: 'boot-title' }, h('small', { text: '추리 심리 게임' }), h('h1', { text: '미제 기록' }), h('p', { class: 'boot-sub', text: '죽은 사람의 휴대폰이 당신에게 도착했다.' }), h('span', { class: 'demo-badge', text: '체험판 · 프롤로그 ~ 5장' })),
       h('div', { class: 'boot-actions' },
         ...(ui.hasSave
           ? [h('button', { class: 'primary', text: '이어하기', onclick: () => ui.onContinue() }),
@@ -26,7 +26,7 @@ export function boot(ui, state) {
         h('button', { class: 'link', text: '설정', onclick: () => ui.gameMenu() }),
         h('i', { text: '·' }),
         h('button', { class: 'link', text: '만든 사람', onclick: () => ui.credits() })),
-      h('p', { class: 'proto', text: '체험판 v0.7 · 약 90~120분 · 이어폰을 권장합니다' })),
+      h('p', { class: 'proto', text: '체험판 v0.8 · 약 2시간 · 이어폰을 권장합니다' })),
   );
 }
 
@@ -140,7 +140,7 @@ export function home(ui, state) {
     h('small', { text: APP_META[key].name }));
   const dl = dateLabel(state);
   const dockKeys = ['sms', 'messenger', 'memo', 'files'].filter((k) => state.apps[k]);
-  const gridKeys = ['photos', 'map', 'voice', 'board'].filter((k) => state.apps[k]);
+  const gridKeys = ['photos', 'map', 'voice', 'phone', 'browser', 'settings', 'board'].filter((k) => state.apps[k]);
   return h('div', { class: 'home' },
     h('div', { class: 'wall dim' }, wallImg()),
     h('div', { class: 'widgets' },
